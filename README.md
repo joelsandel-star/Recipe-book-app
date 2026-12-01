@@ -41,7 +41,7 @@ phone (this app, GitHub Pages)  ──POST + key──>  Apps Script web app  <e
 - The data lives in the browser's `localStorage` on the phone: `exec` (the sheet link), `key` (the private key),
   `db` (all recipes), `queue` (changes waiting), `conflicts`, `syncAt`.
 - The sheet link and the key are never in this repository. The install link carries them once in the address
-  (`…/Recipe-book-app/#exec=<link>&k=<key>`); the app stores them on the phone and removes them from the address.
+  (`…/Recipe-book-app/?c=<id of the exec link>.<key>`, plain characters so it copies whole; the older `#exec=<link>&k=<key>` also works); the app stores them on the phone and removes them from the address.
   Without them the app shows a box to paste the install link.
 
 ### The connection to the sheet

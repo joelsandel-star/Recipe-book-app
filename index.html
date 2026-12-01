@@ -495,12 +495,14 @@ function setup() {
     '<div class="hint" style="margin-bottom:10px">פותחים את קישור ההתקנה ששלח Claude, או מדביקים אותו כאן.</div>' +
     '<input class="search" id="ex" placeholder="קישור ההתקנה" dir="ltr"><button class="add" id="exGo" style="border-style:solid;background:var(--acc);color:var(--acc-ink)">להתחבר</button></div></div>';
   $('exGo').onclick = function () {
-    var v = $('ex').value.trim(), h = v.indexOf('#') >= 0 ? v.slice(v.indexOf('#')) : '#' + v;
-    if (!takeLink(h)) return toast('זה לא נראה כמו קישור ההתקנה', true);
+    var v = $('ex').value.trim();
+    if (!takeLink(v) && !takeLink(v.indexOf('#') >= 0 ? v.slice(v.indexOf('#')) : '#' + v)) return toast('חסר הסוף של הקישור (הקוד). להעתיק את כל הקישור ששלח Claude', true);
     begin();
   };
 }
-function takeLink(h) {   // #exec=<link>&k=<key> : keep both on the phone only
+function takeLink(h) {   // install link: ?c=<sheet link id>.<key> (or the older #exec=<link>&k=<key>); kept on the phone only
+  var c = /(?:^|[?#&\s\/])c=([\w-]{20,})\.([\w-]{16,})/.exec(h) || /^\s*([\w-]{40,})\.([\w-]{16,})\s*$/.exec(h);
+  if (c) { LS.set('exec', 'https://script.google.com/macros/s/' + c[1] + '/exec'); LS.set('key', c[2]); return true; }
   var e = /[#&]exec=([^&]+)/.exec(h), k = /[#&]k=([^&]+)/.exec(h);
   if (!e || !k) return false;
   var v = decodeURIComponent(e[1]);
@@ -512,7 +514,7 @@ function begin() {
   connect();
 }
 (function () {
-  if (/exec=/.test(location.hash)) { takeLink(location.hash); history.replaceState(null, '', location.pathname); }
+  if (/exec=|c=/.test(location.hash + location.search)) { takeLink(location.search + location.hash); history.replaceState(null, '', location.pathname); }
   if (!execUrl() || !appKey()) return setup();
   begin();
 })();
