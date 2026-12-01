@@ -35,7 +35,7 @@ phone (this app, GitHub Pages)  ──POST + key──>  Apps Script web app  <e
 
 - `index.html` – the whole app (Hebrew, RTL). Built from the Google-page version of the app (`app.html`) by
   `make.py`, which is kept in the project files (`product-trees/phone-app/pwa/`), not here.
-- `sw.js` – service worker: keeps the app's own files on the phone (cache `recipe-app-vN`). A new version is fetched in
+- `sw.js` – service worker: keeps the app's own files on the phone (cache `recipe-app-vN`). The page itself is fetched fresh when there is signal (the phone copy when not); other files are refreshed in
   the background and used from the next open. **Bump `CACHE` in `sw.js` on every change.**
 - `manifest.webmanifest`, `icon-192.png`, `icon-512.png` – what makes it installable.
 - The data lives in the browser's `localStorage` on the phone: `exec` (the sheet link), `key` (the private key),
