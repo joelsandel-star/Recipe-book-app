@@ -38,22 +38,27 @@ phone (this app, GitHub Pages)  ──hidden frame──>  Apps Script web app  
 - `sw.js` – service worker: keeps the app's own files on the phone (cache `recipe-app-vN`). A new version is fetched in
   the background and used from the next open. **Bump `CACHE` in `sw.js` on every change.**
 - `manifest.webmanifest`, `icon-192.png`, `icon-512.png` – what makes it installable.
-- The data lives in the browser's `localStorage` on the phone: `exec` (the sheet link), `db` (all recipes),
-  `queue` (changes waiting), `conflicts`, `syncAt`.
-- The sheet link is never in this repository. The install link carries it once in the address
-  (`…/Recipe-book-app/#exec=<link>`); the app stores it on the phone and removes it from the address.
-  Without it the app shows a box to paste the link.
+- The data lives in the browser's `localStorage` on the phone: `exec` (the sheet link), `key` (the private key),
+  `db` (all recipes), `queue` (changes waiting), `conflicts`, `syncAt`.
+- The sheet link and the key are never in this repository. The install link carries them once in the address
+  (`…/Recipe-book-app/#exec=<link>&k=<key>`); the app stores them on the phone and removes them from the address.
+  Without them the app shows a box to paste the install link.
 
-### The connection to the sheet (the bridge)
+### The connection to the sheet
 
-The app loads `<exec link>?bridge=1` in a hidden frame. That page (served by `doGet` in the book's code) accepts
-messages **only from `https://joelsandel-star.github.io`**, and passes each request to the book code through
-`google.script.run.autoExport({ appCall, args })`. It answers with `{ id, ok, res | err }`.
+The app sends each request straight to the Apps Script web app: `fetch(<exec link>, POST, body {k, fn, args})`,
+handled by `doPost` in the book's code, which answers JSON `{ ok, res | err, denied? }`. The web app is deployed as
+"Execute as: me, Who has access: Anyone", so no Google sign-in is needed on the phone; instead every request must carry
+the private key (`APP_KEY` in the book's code, which lives only in the owner's private Drive). A wrong or missing key
+gets `{ denied: true }` and the app says the sheet doesn't know this phone. `appPing` is the connection check.
 
-Why `autoExport`: the book's code is not in the Apps Script editor. It is loaded from a Drive folder by a small
-loader, and `google.script.run` only knows functions that are written in the editor (the loader's `setup`,
-`selfUpdate`, `onOpen`, `autoExport`). So the first line of the book's `autoExport(e)` hands phone calls to
-`appDispatch`, which allows only these:
+History: the first version (v44.5) used a hidden frame with Google sign-in; Chrome on the phone blocks the Google
+sign-in inside a frame, so it never connected. Replaced by the key in v44.7.
+
+The Google-page version of the app (`<exec link>?k=<key>`) still works and calls through
+`google.script.run.autoExport({ appCall, args, k })`, because `google.script.run` only knows functions written in the
+Apps Script editor (the loader's `setup`, `selfUpdate`, `onOpen`, `autoExport`), not the code loaded from Drive. The
+first line of the book's `autoExport(e)` hands these calls to `appDispatch`, which checks the key and allows only:
 
 | call | what it does |
 |---|---|
@@ -86,10 +91,14 @@ so a phone change never overwrites a newer change made in the sheet. `appSave` c
    GitHub Pages publishes in about a minute; the phone picks it up on the next open.
 4. If the app needs something new from the sheet, add it to the book's code (`app-server.js`, built by `build.py`
    into `recipe-script-vNN.gs`, uploaded to the Drive code folder) and add the name to `APP_CALLS`.
-   Every later version of the book's code must keep the app block and the first line of `autoExport`.
+   Every later version of the book's code must keep the app block (`doPost`, `APP_KEY`, `appDispatch`) and the first
+   line of `autoExport`.
+5. After a push, check that GitHub Pages actually published it (repository Actions / deployments). If it didn't, the
+   owner opens Settings → Pages and presses Save again.
 
 The owner never needs to touch GitHub after the first setup.
 
 ## History
 
 - 01/12/2026 – first version (sheet code v44.5). Earlier the same day: the Google-page version of the app (v44–v44.4).
+- 01/12/2026 – v44.7: direct calls with a private key instead of the hidden frame (Google sign-in was blocked there).

@@ -110,38 +110,41 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function
 function $(id) { return document.getElementById(id); }
 function toast(msg, err) { var t = $('toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = 'none'; }, err ? 7000 : 3000); }
 
-// ===== connection to the sheet (hidden frame), copy of the book on the phone, queue of changes =====
+// ===== connection to the sheet (direct call with the phone's private key), copy of the book on the phone, queue of changes =====
 var LS = { get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
-var NET = { frame: null, win: null, ready: false, wait: {}, n: 0, state: 'connecting', tried: 0 };
+var NET = { ready: false, n: 0, state: 'connecting', seq: 0 };
 var DB = LS.get('db', null), Q = LS.get('queue', []), CONF = LS.get('conflicts', []);
 function execUrl() { return LS.get('exec', ''); }
-function connect() {
-  var u = execUrl(); if (!u) return;
-  if (NET.frame) NET.frame.remove();
-  NET.ready = false; NET.win = null; NET.state = 'connecting'; netBar();
-  var f = document.createElement('iframe');
-  f.style.display = 'none'; f.src = u + (u.indexOf('?') >= 0 ? '&' : '?') + 'bridge=1';
-  document.body.appendChild(f); NET.frame = f;
-  clearTimeout(NET.t); NET.t = setTimeout(function () { if (!NET.ready) { NET.state = 'off'; netBar(); } }, 20000);
+function appKey() { return LS.get('key', ''); }
+function post(fn, args, ms) {   // one call to the sheet; answers {ok, res | err, denied}
+  var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 45000);
+  return fetch(execUrl(), { method: 'POST', body: JSON.stringify({ k: appKey(), fn: fn, args: args || [] }), signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { return r.json(); })
+    .then(function (m) { clearTimeout(t); return m || { ok: false, err: 'תשובה ריקה' }; }, function (e) { clearTimeout(t); throw e; });
 }
-window.addEventListener('message', function (ev) {
-  if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(ev.origin) && ev.origin !== 'https://script.google.com' && location.hostname !== 'localhost') return;
-  var m = ev.data || {};
-  if (m.bridge === 'ready') { NET.win = ev.source; NET.origin = ev.origin; NET.ready = true; NET.state = 'on'; clearTimeout(NET.t); netBar(); onConnected(); return; }
-  var w = m.id && NET.wait[m.id]; if (!w) return;
-  delete NET.wait[m.id]; clearTimeout(w.t);
-  if (m.ok) w.ok(m.res); else w.no(m.err);
-});
+function connect() {
+  if (!execUrl()) return;
+  var my = ++NET.seq;
+  NET.ready = false; NET.state = 'connecting'; netBar();
+  post('appPing', [], 25000).then(function (m) {
+    if (my !== NET.seq) return;
+    if (m.denied) { NET.state = 'key'; netBar(); return; }
+    if (!m.ok) throw new Error(m.err);
+    NET.ready = true; NET.state = 'on'; netBar(); onConnected();
+  }).catch(function () { if (my !== NET.seq) return; NET.ready = false; NET.state = 'off'; netBar(); });
+}
 function call(fn, args, ok, quiet) {
   if (!NET.ready) { S.busy = false; S.kBusy = false; if (!quiet) toast('אין חיבור לגיליון כרגע', true); render(); return; }
-  var id = 'c' + (++NET.n);
   S.busy = true;
-  NET.wait[id] = {
-    ok: function (res) { S.busy = false; if (res === null || res === undefined) { toast('שגיאה: תשובה ריקה מגוגל. לנסות שוב', true); return render(); } try { ok(res); } catch (e) { toast('שגיאה: ' + e.message, true); } },
-    no: function (e) { S.busy = false; S.kBusy = false; FLUSHING = false; if (!quiet) toast('שגיאה: ' + e + '. לנסות שוב', true); render(); },
-    t: setTimeout(function () { var w = NET.wait[id]; if (!w) return; delete NET.wait[id]; S.busy = false; S.kBusy = false; FLUSHING = false; NET.state = 'off'; NET.ready = false; netBar(); if (!quiet) toast('אין תשובה מגוגל. השינוי נשמר בטלפון וישלח כשיהיה חיבור', true); render(); }, 45000)
-  };
-  NET.win.postMessage({ id: id, fn: fn, args: args || [] }, NET.origin);
+  post(fn, args).then(function (m) {
+    if (!m.ok) { S.busy = false; S.kBusy = false; FLUSHING = false; if (!quiet) toast('שגיאה: ' + m.err + '. לנסות שוב', true); return render(); }
+    S.busy = false; var res = m.res;
+    if (res === null || res === undefined) { toast('שגיאה: תשובה ריקה מגוגל. לנסות שוב', true); return render(); }
+    try { ok(res); } catch (e) { toast('שגיאה: ' + e.message, true); }
+  }, function () {
+    S.busy = false; S.kBusy = false; FLUSHING = false; NET.state = 'off'; NET.ready = false; netBar();
+    if (!quiet) toast('אין תשובה מגוגל. השינוי נשמר בטלפון וישלח כשיהיה חיבור', true); render();
+  });
 }
 function asRow(r) { return [r.id, r.name, r.cat, r.status, r.sku, r.upload, r.en]; }
 function setData(d) {
@@ -184,10 +187,10 @@ function onConnected() {
 function netBar() {
   var el = $('netbar'); if (!el) return;
   var at = LS.get('syncAt', '');
-  var t = NET.state === 'on' ? '<span class="dot on"></span> מחובר לגיליון' : NET.state === 'off' ? '<span class="dot off"></span> לא מחובר, עובדים מהטלפון' : '<span class="dot"></span> מתחבר…';
+  var t = NET.state === 'on' ? '<span class="dot on"></span> מחובר לגיליון' : NET.state === 'off' ? '<span class="dot off"></span> לא מחובר, עובדים מהטלפון' : NET.state === 'key' ? '<span class="dot off"></span> הגיליון לא מכיר את הטלפון הזה. לפתוח שוב את קישור ההתקנה' : '<span class="dot"></span> מתחבר…';
   t += at ? ' · עודכן ' + esc(at) : '';
   t += Q.length ? ' · <b>' + Q.length + ' ממתינים לשליחה</b>' : '';
-  t += NET.state === 'off' ? ' <button class="sync" id="retry">לנסות שוב</button>' + (DB ? '' : '<br>אם זה לא מתחבר: לפתוח פעם אחת את הקישור של גוגל בכרום ולוודא שמחוברים לחשבון של הגיליון.') : '';
+  t += NET.state === 'off' ? ' <button class="sync" id="retry">לנסות שוב</button>' + (DB ? '' : '<br>אם זה לא מתחבר: לבדוק שיש אינטרנט ולנסות שוב.') : '';
   el.innerHTML = t;
   if ($('retry')) $('retry').onclick = connect;
   var b = $('conf');
@@ -489,22 +492,28 @@ function start(d) {
 }
 function setup() {
   $('app').innerHTML = '<div class="wrap" style="padding-top:40px"><h1>ספר מתכונים</h1><div class="card"><h2>חיבור לגיליון (פעם אחת)</h2>' +
-    '<div class="hint" style="margin-bottom:10px">מדביקים כאן את הקישור של האפליקציה בגוגל (מסתיים ב-exec/).</div>' +
-    '<input class="search" id="ex" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr"><button class="add" id="exGo" style="border-style:solid;background:var(--acc);color:var(--acc-ink)">להתחבר</button></div></div>';
+    '<div class="hint" style="margin-bottom:10px">פותחים את קישור ההתקנה ששלח Claude, או מדביקים אותו כאן.</div>' +
+    '<input class="search" id="ex" placeholder="קישור ההתקנה" dir="ltr"><button class="add" id="exGo" style="border-style:solid;background:var(--acc);color:var(--acc-ink)">להתחבר</button></div></div>';
   $('exGo').onclick = function () {
-    var v = $('ex').value.trim();
-    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)) return toast('זה לא נראה כמו הקישור הנכון', true);
-    LS.set('exec', v); begin();
+    var v = $('ex').value.trim(), h = v.indexOf('#') >= 0 ? v.slice(v.indexOf('#')) : '#' + v;
+    if (!takeLink(h)) return toast('זה לא נראה כמו קישור ההתקנה', true);
+    begin();
   };
+}
+function takeLink(h) {   // #exec=<link>&k=<key> : keep both on the phone only
+  var e = /[#&]exec=([^&]+)/.exec(h), k = /[#&]k=([^&]+)/.exec(h);
+  if (!e || !k) return false;
+  var v = decodeURIComponent(e[1]);
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v) && location.hostname !== 'localhost') return false;
+  LS.set('exec', v); LS.set('key', decodeURIComponent(k[1])); return true;
 }
 function begin() {
   if (DB) { setData(DB); renderList(); } else $('app').innerHTML = '<div class="spin">טוען את ספר המתכונים בפעם הראשונה…<br><br><span class="net" id="netbar" style="justify-content:center"></span></div>';
   connect();
 }
 (function () {
-  var m = /[#&]exec=([^&]+)/.exec(location.hash);
-  if (m) { var v = decodeURIComponent(m[1]); if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v) || location.hostname === 'localhost') LS.set('exec', v); history.replaceState(null, '', location.pathname); }
-  if (!execUrl()) return setup();
+  if (/exec=/.test(location.hash)) { takeLink(location.hash); history.replaceState(null, '', location.pathname); }
+  if (!execUrl() || !appKey()) return setup();
   begin();
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
