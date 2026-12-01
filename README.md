@@ -41,7 +41,7 @@ phone (this app, GitHub Pages)  ──hidden frame──>  Apps Script web app  
 - The data lives in the browser's `localStorage` on the phone: `exec` (the sheet link), `db` (all recipes),
   `queue` (changes waiting), `conflicts`, `syncAt`.
 - The sheet link is never in this repository. The install link carries it once in the address
-  (`…/recipe-book-app/#exec=<link>`); the app stores it on the phone and removes it from the address.
+  (`…/Recipe-book-app/#exec=<link>`); the app stores it on the phone and removes it from the address.
   Without it the app shows a box to paste the link.
 
 ### The connection to the sheet (the bridge)
