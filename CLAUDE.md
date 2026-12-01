@@ -1,6 +1,6 @@
 # Notes for Claude
 
-This is the owner's recipe-book phone app. Read README.md first: it explains the bridge to the Google Sheet,
+This is the owner's recipe-book phone app. Read README.md first: it explains the connection to the Google Sheet,
 the sheet calls the app depends on, the save rules, and how to update and publish.
 
 - Never put recipes, prices, people's names, email addresses or the Apps Script exec link in this repository (it is public).

@@ -25,7 +25,7 @@ new raw materials.
 ## How it is built
 
 ```
-phone (this app, GitHub Pages)  ──hidden frame──>  Apps Script web app  <exec link>?bridge=1
+phone (this app, GitHub Pages)  ──POST + key──>  Apps Script web app  <exec link> (doPost)
                                                         │  (runs as the sheet owner, "Only myself")
                                                         ▼
                                               the recipe book's code (loaded from Drive)
