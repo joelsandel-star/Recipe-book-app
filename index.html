@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ספר מתכונים</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6f5c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1e1b16;--soft:#6b6459;--line:#e3ddd2;--acc:#1f6f5c;--acc-ink:#fff;--warn:#b3261e;--warn-bg:#fde8e6;--ok:#1f6f5c;--ok-bg:#e1f2ec;--mid:#8a5a00;--mid-bg:#fdf0d5;--input:#faf8f4}
+@media (prefers-color-scheme:dark){:root{--bg:#161512;--card:#211f1b;--ink:#f1ede5;--soft:#a39b8e;--line:#36322b;--acc:#4cb59a;--acc-ink:#0c1a16;--warn:#ff8a80;--warn-bg:#3a1d1a;--ok:#6fd3b6;--ok-bg:#16302a;--mid:#f0c060;--mid-bg:#3a2f14;--input:#1a1916}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+h1 .back{border:0;background:var(--card);border-radius:12px;min-width:48px;height:48px;font-size:22px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.search{width:100%;height:52px;border:1px solid var(--line);border-radius:14px;padding:0 16px;background:var(--card);font-size:18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;height:40px;padding:0 16px;font-size:15px}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.wrap{padding:12px 16px 120px;max-width:720px;margin:0 auto}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:8px;min-height:64px;border:0;width:100%;text-align:right;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.row .nm{font-weight:600;font-size:17px}
+.row .sub{color:var(--soft);font-size:14px}
+.row .grow{flex:1;min-width:0}
+.badge{flex:none;font-size:13px;border-radius:999px;padding:4px 10px;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)}.b-warn{background:var(--warn-bg);color:var(--warn)}.b-mid{background:var(--mid-bg);color:var(--mid)}.b-soft{background:var(--line);color:var(--soft)}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card h2{font-size:16px;margin:0 0 10px;color:var(--soft);font-weight:600}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:15px}
+.facts b{display:block;font-size:13px;color:var(--soft);font-weight:500}
+.status{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.status button{height:52px;border-radius:12px;border:2px solid var(--line);background:var(--input);font-weight:600}
+.status button.on.s-ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.status button.on.s-chk{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+.status button.on.s-mid{background:var(--mid-bg);border-color:var(--mid);color:var(--mid)}
+.netline{display:flex;align-items:center;gap:10px}
+.netline input{width:130px;height:56px;font-size:22px;font-weight:700;text-align:center;border:2px solid var(--acc);border-radius:12px;background:var(--input)}
+.hint{color:var(--soft);font-size:14px;margin-top:6px}
+.line{border-top:1px solid var(--line);padding:12px 0}
+.line:first-of-type{border-top:0;padding-top:0}
+.lhead{display:flex;gap:8px;align-items:center}
+.item{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--input);padding:8px 12px;text-align:right;font-weight:600}
+.del{flex:none;width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--input);font-size:20px;color:var(--warn)}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.lgrid input,.lgrid select{height:48px;border:1px solid var(--line);border-radius:12px;background:var(--input);padding:0 12px;width:100%}
+.lgrid .qty{font-size:19px;font-weight:700;text-align:center}
+.lgrid .cut{grid-column:1/-1}
+.line.gone{opacity:.45}
+.line.gone .item{text-decoration:line-through}
+.line.changed .qty,.line.changed .item{border-color:var(--acc);border-width:2px}
+.add{width:100%;height:52px;border:2px dashed var(--line);border-radius:12px;background:transparent;font-weight:600;color:var(--acc);margin-top:8px}
+textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:12px;background:var(--input);padding:12px;resize:vertical}
+.bar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;z-index:6}
+.bar button{height:56px;border-radius:14px;border:0;font-weight:700;font-size:18px}
+.save{flex:2;background:var(--acc);color:var(--acc-ink)}
+.save:disabled{opacity:.4}
+.undo{flex:1;background:var(--line);color:var(--ink)}
+.toast{position:fixed;left:16px;right:16px;bottom:96px;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;z-index:9;font-weight:600;text-align:center;display:none}
+.toast.err{background:var(--warn);color:#fff}
+.pick{position:fixed;inset:0;background:var(--bg);z-index:8;display:none;flex-direction:column}
+.pick .top{display:flex;gap:8px;align-items:center}
+.pick .list{overflow-y:auto;flex:1;padding:8px 16px 40px}
+.pick .opt{display:block;width:100%;text-align:right;border:0;background:var(--card);border-radius:12px;min-height:52px;padding:10px 14px;margin-bottom:6px;font-size:17px}
+.empty{color:var(--soft);text-align:center;padding:40px 0}
+.spin{text-align:center;padding:60px 0;color:var(--soft)}
+.cost{font-size:15px}
+.ask{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
+.ask .box{background:var(--card);border-radius:16px;padding:20px;max-width:480px;width:100%;white-space:pre-wrap}
+.ask .btns{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.ask .btns button{height:52px;border-radius:12px;border:0;font-weight:700;background:var(--line)}
+.ask .btns button.p{background:var(--acc);color:var(--acc-ink)}
+.net{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);margin-top:8px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--soft);display:inline-block}
+.dot.on{background:var(--ok)}.dot.off{background:var(--warn)}
+.sync{border:0;background:var(--card);border-radius:999px;height:32px;padding:0 12px;font-size:13px;color:var(--acc);font-weight:600}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:12px 14px;margin:0 0 10px;font-weight:600;border:0;width:100%;text-align:right;font-size:15px}
+.banner.mid{background:var(--mid-bg);color:var(--mid)}
+#kview{position:fixed;inset:0;background:#fff;color:#000;z-index:11;display:none;overflow:auto}
+#kview .kbar{position:sticky;top:0;background:#fff;padding:10px 16px;display:flex;gap:8px;border-bottom:1px solid #ddd}
+#kview .kbar button{height:48px;border-radius:12px;border:0;font-weight:700;padding:0 16px;background:#1f6f5c;color:#fff}
+#kview .kbar button.g{background:#e3ddd2;color:#000}
+.ks{padding:12px 16px;font-family:Arial,sans-serif;font-size:13px}
+.ks h1{font-size:30px;text-align:center;margin:0 0 6px}
+.ks table{width:100%;border-collapse:collapse}.ks .lines th{background:#d9d9d9;text-align:right;padding:4px 6px;font-size:12px}
+.ks .lines td{padding:5px 6px;border-bottom:1px solid #ccc;font-size:15px}.ks .q{font-weight:bold}
+.ks .method{border:1.5px solid #000;padding:8px 10px;font-size:14px;line-height:1.5;margin:10px 0}.ks .end{line-height:1.8}
+.ks .keep{background:#ffff00;font-weight:bold;text-align:center;padding:5px;margin-top:8px}
+@media print{body>*:not(#kview){display:none!important}#kview{position:static;display:block!important}#kview .kbar{display:none}}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin">טוען את ספר המתכונים…</div></div>
+<div class="toast" id="toast"></div>
+<div class="pick" id="pick">
+  <div class="top"><button class="chip" id="pickClose" style="height:48px">סגור</button><input class="search" id="pickQ" placeholder="חיפוש חומר גלם" autocomplete="off"></div>
+  <div class="list" id="pickList"></div>
+</div>
+<div id="kview"><div class="kbar"><button id="kPrint">הדפסה / שמירה כ-PDF</button><button class="g" id="kClose">סגירה</button></div><div class="ks" id="kSheet"></div></div>
+<div class="ask" id="ask"><div class="box"><div id="askText"></div><div class="btns" id="askBtns"></div></div></div>
+<script>
+window.onerror = function (m) { try { var t = document.getElementById('toast'); t.textContent = 'שגיאה בדף: ' + m; t.className = 'toast err'; t.style.display = 'block'; } catch (e) {} };
+var S = { recipes: [], raws: [], units: [], cats: [], cat: 'הכל', q: '', cur: null, orig: null, dirty: false, busy: false };
+var STAT = [['מאושר', '✓ מאושר', 's-ok'], ['בבדיקה', '● בבדיקה', 's-chk'], ['עדיין בתהליך, מחכה לאישור', '● בתהליך', 's-mid'], ['לא בשימוש', '● לא בשימוש', 's-mid']];
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(id) { return document.getElementById(id); }
+function toast(msg, err) { var t = $('toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = 'none'; }, err ? 7000 : 3000); }
+
+// ===== connection to the sheet (hidden frame), copy of the book on the phone, queue of changes =====
+var LS = { get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
+var NET = { frame: null, win: null, ready: false, wait: {}, n: 0, state: 'connecting', tried: 0 };
+var DB = LS.get('db', null), Q = LS.get('queue', []), CONF = LS.get('conflicts', []);
+function execUrl() { return LS.get('exec', ''); }
+function connect() {
+  var u = execUrl(); if (!u) return;
+  if (NET.frame) NET.frame.remove();
+  NET.ready = false; NET.win = null; NET.state = 'connecting'; netBar();
+  var f = document.createElement('iframe');
+  f.style.display = 'none'; f.src = u + (u.indexOf('?') >= 0 ? '&' : '?') + 'bridge=1';
+  document.body.appendChild(f); NET.frame = f;
+  clearTimeout(NET.t); NET.t = setTimeout(function () { if (!NET.ready) { NET.state = 'off'; netBar(); } }, 20000);
+}
+window.addEventListener('message', function (ev) {
+  if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(ev.origin) && ev.origin !== 'https://script.google.com' && location.hostname !== 'localhost') return;
+  var m = ev.data || {};
+  if (m.bridge === 'ready') { NET.win = ev.source; NET.origin = ev.origin; NET.ready = true; NET.state = 'on'; clearTimeout(NET.t); netBar(); onConnected(); return; }
+  var w = m.id && NET.wait[m.id]; if (!w) return;
+  delete NET.wait[m.id]; clearTimeout(w.t);
+  if (m.ok) w.ok(m.res); else w.no(m.err);
+});
+function call(fn, args, ok, quiet) {
+  if (!NET.ready) { S.busy = false; S.kBusy = false; if (!quiet) toast('אין חיבור לגיליון כרגע', true); render(); return; }
+  var id = 'c' + (++NET.n);
+  S.busy = true;
+  NET.wait[id] = {
+    ok: function (res) { S.busy = false; if (res === null || res === undefined) { toast('שגיאה: תשובה ריקה מגוגל. לנסות שוב', true); return render(); } try { ok(res); } catch (e) { toast('שגיאה: ' + e.message, true); } },
+    no: function (e) { S.busy = false; S.kBusy = false; FLUSHING = false; if (!quiet) toast('שגיאה: ' + e + '. לנסות שוב', true); render(); },
+    t: setTimeout(function () { var w = NET.wait[id]; if (!w) return; delete NET.wait[id]; S.busy = false; S.kBusy = false; FLUSHING = false; NET.state = 'off'; NET.ready = false; netBar(); if (!quiet) toast('אין תשובה מגוגל. השינוי נשמר בטלפון וישלח כשיהיה חיבור', true); render(); }, 45000)
+  };
+  NET.win.postMessage({ id: id, fn: fn, args: args || [] }, NET.origin);
+}
+function asRow(r) { return [r.id, r.name, r.cat, r.status, r.sku, r.upload, r.en]; }
+function setData(d) {
+  DB = d; LS.set('db', d);
+  S.recipes = d.full.map(asRow); S.raws = d.raws; S.units = d.units; S.cats = d.cats;
+  Q.forEach(applyLocal);
+}
+function findRec(id) { for (var i = 0; i < DB.full.length; i++) if (DB.full[i].id === id) return i; return -1; }
+function putRec(r) { var i = findRec(r.id); if (i >= 0) DB.full[i] = r; else DB.full.push(r); LS.set('db', DB); S.recipes = DB.full.map(asRow); }
+function applyLocal(q) {   // show a queued change on the phone before it reaches the sheet
+  var i = findRec(q.id); if (i < 0) return;
+  var r = DB.full[i];
+  if (q.kind === 'status') r.status = q.st;
+  else { r.net = q.p.net; r.instr = q.p.instr; r.notes = q.p.notes; r.lines = q.p.lines.map(function (l) { return { item: l.item, qty: l.qty, unit: l.unit, cut: l.cut, aid: l.aid }; }); }
+  r.pending = true; S.recipes = DB.full.map(asRow);
+}
+function enqueue(q) {
+  if (q.kind === 'save') Q = Q.filter(function (x) { if (x.kind === 'save' && x.id === q.id) { q.p.token = x.p.token; return false; } return true; });
+  q.at = Date.now(); Q.push(q); LS.set('queue', Q); applyLocal(q); LS.set('db', DB); netBar();
+}
+var FLUSHING = false;
+function flush() {
+  if (FLUSHING || !NET.ready || !Q.length) return;
+  FLUSHING = true;
+  var q = Q[0];
+  var done = function () { Q.shift(); LS.set('queue', Q); FLUSHING = false; netBar(); if (S.cur && S.cur.id === q.id && !S.dirty) openRecipe(q.id, true); else if (!S.cur) renderList(); flush(); };
+  var fail = function (msg, stale) { CONF.push({ q: q, msg: msg, stale: !!stale }); LS.set('conflicts', CONF); done(); };
+  if (q.kind === 'status') return call('appStatus', [q.id, q.st], function (r) { if (r.error) return fail(r.error); putRec(r); done(); }, true);
+  call('appSave', [q.p], function (r) {
+    if (r.ask) { FLUSHING = false; return askBox(r.ask, [['לשמור כ-1', function () { q.p.oneUnit = true; LS.set('queue', Q); flush(); }, true], ['לשמור כמו שכתוב', function () { q.p.oneUnit = false; LS.set('queue', Q); flush(); }]]); }
+    if (r.error) return fail(r.error, r.stale);
+    putRec(r); done();
+  }, true);
+  if (!NET.ready) FLUSHING = false;
+}
+function onConnected() {
+  flush();
+  call('appAll', [], function (d) { if (d.error) return; setData(d); LS.set('syncAt', d.at); netBar(); if (!S.cur) renderList(); else if (!S.dirty && !S.busy) openRecipe(S.cur.id, true); }, true);
+}
+function netBar() {
+  var el = $('netbar'); if (!el) return;
+  var at = LS.get('syncAt', '');
+  var t = NET.state === 'on' ? '<span class="dot on"></span> מחובר לגיליון' : NET.state === 'off' ? '<span class="dot off"></span> לא מחובר, עובדים מהטלפון' : '<span class="dot"></span> מתחבר…';
+  t += at ? ' · עודכן ' + esc(at) : '';
+  t += Q.length ? ' · <b>' + Q.length + ' ממתינים לשליחה</b>' : '';
+  t += NET.state === 'off' ? ' <button class="sync" id="retry">לנסות שוב</button>' + (DB ? '' : '<br>אם זה לא מתחבר: לפתוח פעם אחת את הקישור של גוגל בכרום ולוודא שמחוברים לחשבון של הגיליון.') : '';
+  el.innerHTML = t;
+  if ($('retry')) $('retry').onclick = connect;
+  var b = $('conf');
+  if (b) { b.style.display = CONF.length ? 'block' : 'none'; b.textContent = '⚠ ' + CONF.length + ' שינויים מהטלפון לא נכנסו לגיליון. לגעת כאן'; }
+}
+function showConflict() {
+  var c = CONF[0]; if (!c) return;
+  var i = findRec(c.q.id), name = i >= 0 ? DB.full[i].name : c.q.id;
+  var drop = function () { CONF.shift(); LS.set('conflicts', CONF); netBar(); if (CONF.length) showConflict(); };
+  askBox(name + ':\n' + (c.stale ? 'המתכון השתנה בגיליון בזמן שעבדת מהטלפון.' : c.msg) + '\n\nמה לעשות עם השינוי מהטלפון?', [
+    ['לשלוח את שלי (במקום מה שבגיליון)', function () {
+      if (!NET.ready) return toast('אין חיבור כרגע', true);
+      call('appRecipe', [c.q.id], function (r) { if (r.error) return toast(r.error, true); if (c.q.kind === 'save') c.q.p.token = r.token; drop(); enqueue(c.q); flush(); });
+    }, true],
+    ['לוותר על השינוי שלי', function () { drop(); if (NET.ready) call('appRecipe', [c.q.id], function (r) { if (!r.error) putRec(r); renderList(); }, true); }],
+    ['אחר כך', function () {}]
+  ]);
+}
+window.addEventListener('online', function () { if (!NET.ready) connect(); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden && !NET.ready && execUrl()) connect(); });
+setInterval(function () { if (!NET.ready && execUrl() && navigator.onLine) connect(); }, 60000);
+
+var SLOW_UNUSED = 'אין תשובה מגוגל. אם בטלפון מחוברים כמה חשבונות גוגל, לפתוח את הקישור בחלון גלישה בסתר (Incognito) ולהתחבר רק עם החשבון של הגיליון.';
+function statusBadge(st) {
+  st = String(st).trim();
+  if (st === 'מאושר' || st === 'פעיל') return '<span class="badge b-ok">✓ מאושר</span>';
+  if (/בתהליך/.test(st)) return '<span class="badge b-mid">בתהליך</span>';
+  if (st === 'לא בשימוש') return '<span class="badge b-soft">לא בשימוש</span>';
+  return '<span class="badge b-warn">בבדיקה</span>';
+}
+function uploadBadge(u) {
+  u = String(u).trim();
+  if (u === 'הועלה') return '<span class="badge b-ok">✓ בפריוריטי</span>';
+  if (/שונה/.test(u)) return '<span class="badge b-warn">⚠ שונה, להעלות שוב</span>';
+  return '<span class="badge b-soft">לא הועלה</span>';
+}
+function norm(s) { return String(s || '').toLowerCase().replace(/["'״׳]/g, '').replace(/\s+/g, ' ').trim(); }
+function num(v) { if (v === '' || v == null) return ''; var n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : NaN; }
+function round3(x) { return Math.round(x * 1000) / 1000; }
+function big(q, u) { var to = { 'גרם': 'ק"ג', 'מ"ל': 'ליטר' }[u]; return to && typeof q === 'number' && q >= 1000 ? [Math.round(q) / 1000, to] : null; }
+
+// ---------- list ----------
+function renderList() {
+  var q = norm(S.q), cats = ['הכל'].concat(S.cats);
+  var items = S.recipes.filter(function (r) {
+    if (S.cat !== 'הכל' && r[2] !== S.cat) return false;
+    if (!q) return true;
+    return norm(r[1]).indexOf(q) >= 0 || norm(r[0]).indexOf(q) >= 0 || norm(r[4]).indexOf(q) >= 0 || norm(r[6]).indexOf(q) >= 0;
+  });
+  var h = '<div class="top"><h1>ספר מתכונים</h1><input class="search" id="q" type="search" placeholder="חיפוש לפי שם או מק״ט" value="' + esc(S.q) + '" autocomplete="off">' +
+    '<div class="net" id="netbar"></div><div class="chips">' + cats.map(function (c) { return '<button class="chip' + (c === S.cat ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div><div class="wrap"><button class="banner" id="conf" style="display:none"></button>';
+  if (!items.length) h += '<div class="empty">לא נמצא מתכון</div>';
+  items.forEach(function (r) {
+    h += '<button class="row" data-id="' + esc(r[0]) + '"><span class="grow"><span class="nm">' + esc(r[1]) + '</span><br><span class="sub">' + esc(r[2]) + ' · ' + esc(r[4] || r[0]) + '</span></span>' + statusBadge(r[3]) + (isPending(r[0]) ? '<span class="badge b-mid">ממתין</span>' : '') + '</button>';
+  });
+  h += '<div class="hint" style="text-align:center">' + items.length + ' מתכונים</div></div>';
+  $('app').innerHTML = h;
+  netBar(); $('conf').onclick = showConflict;
+  var inp = $('q');
+  inp.oninput = function () { S.q = inp.value; var pos = inp.selectionStart; renderList(); var n = $('q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cat]'), function (b) { b.onclick = function () { S.cat = b.getAttribute('data-cat'); renderList(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-id]'), function (b) { b.onclick = function () { openRecipe(b.getAttribute('data-id')); }; });
+}
+
+// ---------- recipe ----------
+function isPending(id) { for (var i = 0; i < Q.length; i++) if (Q[i].id === id) return true; return false; }
+function openRecipe(id, again) {
+  var i = findRec(id); if (i < 0) return toast('המתכון לא נמצא', true);
+  var r = JSON.parse(JSON.stringify(DB.full[i]));
+  if (again && S.cur && S.cur.id === id) { var y = window.scrollY; load(r); window.scrollTo(0, y); return; }
+  load(r); window.scrollTo(0, 0); if (!again) hpush(id);
+}
+function load(r) {
+  if (!S.cur || S.cur.id !== r.id) { S.kAmt = ''; S.kUnit = ''; S.kRes = null; }
+  S.orig = JSON.parse(JSON.stringify(r));
+  S.cur = r; S.dirty = false;
+  r.lines.forEach(function (l) { l.base = typeof l.qty === 'number' && typeof r.net === 'number' && r.net > 0 ? l.qty / r.net : ''; l.o = { item: l.item, qty: l.qty, unit: l.unit, cut: l.cut }; });
+  render();
+}
+function lineHtml(l, i) {
+  var ch = l.o && !l.gone && (l.o.item !== l.item || l.o.qty !== l.qty || l.o.unit !== l.unit || l.o.cut !== l.cut);
+  return '<div class="line' + (l.gone ? ' gone' : '') + (ch || (!l.o && !l.gone) ? ' changed' : '') + '"><div class="lhead"><button class="item" data-pick="' + i + '">' + (l.item ? esc(l.item) : '<span style="color:var(--soft)">לבחור רכיב…</span>') + '</button>' +
+    '<button class="del" data-del="' + i + '" aria-label="' + (l.gone ? 'להחזיר' : 'להסיר') + '">' + (l.gone ? '↩' : '✕') + '</button></div>' +
+    (l.gone ? '' : '<div class="lgrid"><input class="qty" inputmode="decimal" data-qty="' + i + '" value="' + esc(l.qty) + '" placeholder="כמות">' +
+      '<select data-unit="' + i + '">' + (l.unit && S.units.indexOf(l.unit) < 0 ? '<option>' + esc(l.unit) + '</option>' : '') + (l.unit ? '' : '<option value="">יחידה</option>') + S.units.map(function (u) { return '<option' + (u === l.unit ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select>' +
+      '<input class="cut" data-cut="' + i + '" value="' + esc(l.cut) + '" placeholder="חיתוך / הכנה (לא חובה)"></div>') + '</div>';
+}
+function render() {
+  var r = S.cur;
+  if (!r) return renderList();
+  var st = String(r.status).trim(); if (st === 'פעיל') st = 'מאושר';
+  var main = [], aid = [];
+  r.lines.forEach(function (l, i) { (l.aid ? aid : main).push([l, i]); });
+  var h = '<div class="top"><h1><button class="back" id="back" aria-label="חזרה">→</button><span style="flex:1;min-width:0">' + esc(r.name) + '</span></h1></div><div class="wrap">';
+  h += '<div class="card"><div class="facts"><div><b>מזהה / מק״ט</b>' + esc(r.id) + (r.sku ? ' · ' + esc(r.sku) : '') + '</div><div><b>קטגוריה</b>' + esc(r.cat) + '</div>' +
+    '<div><b>פריוריטי</b>' + uploadBadge(r.upload) + '</div><div><b>עץ לכל 1</b>' + esc(r.tree) + '</div>' +
+    '<div class="cost"><b>עלות לאצווה</b>' + (r.cost === '' ? '—' : esc(r.cost) + (typeof r.cost === 'number' ? ' ₪' : '')) + '</div><div class="cost"><b>עלות ל-1 ' + esc(r.tree) + '</b>' + (r.costUnit === '' ? '—' : esc(r.costUnit) + (typeof r.costUnit === 'number' ? ' ₪' : '')) + '</div>' +
+    '</div>' + (isPending(r.id) ? '<div class="hint" style="color:var(--mid);font-weight:600">● השינוי נשמר בטלפון ומחכה לחיבור כדי להיכנס לגיליון</div>' : '') + (r.saved ? '<div class="hint">נשמר ' + esc(r.saved) + (r.savedIn ? ' · ' + esc(r.savedIn) : '') + '</div>' : '') + '</div>';
+  h += '<div class="card"><h2>סטטוס (נשמר מיד)</h2><div class="status">' + STAT.map(function (s) { return '<button class="' + s[2] + (s[0] === st ? ' on' : '') + '" data-st="' + esc(s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
+  h += '<div class="card"><h2>כמה יוצא מוכן</h2><div class="netline"><input id="net" inputmode="decimal" value="' + esc(r.net) + '"><span style="font-size:19px;font-weight:600">' + esc(r.unit) + '</span></div>' +
+    '<div class="hint">שינוי כאן משנה את כל הכמויות לפי היחס, כמו בספר.</div></div>';
+  var kUnits = [r.unit].concat(r.perUnit > 0 && r.unit !== 'ק"ג' ? ['ק"ג'] : []);
+  h += '<div class="card"><h2>📄 דף עבודה למטבח</h2><div class="netline"><input id="kAmt" inputmode="decimal" value="' + esc(S.kAmt || (r.unit === 'גסטרונום' || r.unit === "יח'" ? 1 : r.net)) + '">' +
+    '<select id="kUnit" style="height:56px;border:1px solid var(--line);border-radius:12px;background:var(--input);padding:0 12px">' + kUnits.map(function (u) { return '<option' + (u === S.kUnit ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="hint">כמה להכין. הדף נבנה ממה שעל המסך (גם בלי לשמור).</div><button class="add" id="kGo" style="border-style:solid;color:var(--ink)">' + (S.kBusy ? 'יוצר דף…' : NET.ready ? 'ליצור דף מטבח (PDF)' : 'להציג דף מטבח (בלי חיבור)') + '</button>' +
+    (S.kRes && S.kRes.id === r.id ? '<div class="lgrid" style="margin-top:8px"><button class="add" id="kShare" style="margin:0;border-style:solid;background:var(--acc);color:var(--acc-ink)">שיתוף / וואטסאפ</button><a class="add" id="kOpen" href="' + esc(S.kRes.url) + '" target="_blank" style="margin:0;display:flex;align-items:center;justify-content:center;text-decoration:none;border-style:solid">לפתוח את הקובץ</a></div>' : '') + '</div>';
+  h += '<div class="card"><h2>רכיבים (' + main.filter(function (x) { return !x[0].gone; }).length + ')</h2>' + main.map(function (x) { return lineHtml(x[0], x[1]); }).join('') + '<button class="add" id="add">+ להוסיף רכיב</button></div>';
+  if (aid.length) h += '<div class="card"><h2>לא במתכון (רק לפריוריטי ולעלות)</h2>' + aid.map(function (x) { return lineHtml(x[0], x[1]); }).join('') + '</div>';
+  h += '<div class="card"><h2>אופן ההכנה</h2><textarea id="instr">' + esc(r.instr) + '</textarea></div>';
+  h += '<div class="card"><h2>הערות</h2><textarea id="notes" style="min-height:100px">' + esc(r.notes) + '</textarea></div>';
+  h += '</div><div class="bar"><button class="undo" id="undo"' + (S.dirty ? '' : ' disabled') + '>ביטול</button><button class="save" id="save"' + (S.dirty && !S.busy ? '' : ' disabled') + '>' + (S.busy && !S.kBusy ? 'שומר…' : S.dirty ? 'שמירה' : 'אין שינויים') + '</button></div>';
+  var y = window.scrollY;
+  $('app').innerHTML = h;
+  window.scrollTo(0, y);
+  bind();
+}
+function touch() { S.dirty = true; var s = $('save'), u = $('undo'); if (s) { s.disabled = S.busy; s.textContent = 'שמירה'; } if (u) u.disabled = false; }
+function bind() {
+  var r = S.cur;
+  $('back').onclick = goBack;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-st]'), function (b) { b.onclick = function () { setStatus(b.getAttribute('data-st')); }; });
+  var net = $('net');
+  net.onchange = function () {
+    var to = num(net.value);
+    if (!(to > 0)) { toast('כמה יוצא: מספר גדול מ-0', true); net.value = r.net; return; }
+    if (to === r.net) return;
+    r.lines.forEach(function (l) {
+      if (typeof l.base !== 'number') return;
+      var q = round3(l.base * to), b = big(q, l.unit);
+      if (b) { l.qty = b[0]; l.unit = b[1]; l.base = l.base / 1000; } else l.qty = q;
+    });
+    r.net = to; S.dirty = true; render(); toast('הכמויות עודכנו ל-' + to + ' ' + r.unit);
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-qty]'), function (el) {
+    el.onchange = function () {
+      var l = r.lines[+el.getAttribute('data-qty')], q = num(el.value);
+      if (el.value.trim() !== '' && (isNaN(q) || q < 0)) { toast('כמות: מספר בלבד', true); el.value = l.qty; return; }
+      l.qty = q; var b = big(q, l.unit); if (b) { l.qty = b[0]; l.unit = b[1]; }
+      l.base = typeof l.qty === 'number' && r.net > 0 ? l.qty / r.net : '';
+      S.dirty = true; render();
+    };
+    el.oninput = touch;
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-unit]'), function (el) {
+    el.onchange = function () { var l = r.lines[+el.getAttribute('data-unit')]; l.unit = el.value; var b = big(l.qty, l.unit); if (b) { l.qty = b[0]; l.unit = b[1]; } l.base = typeof l.qty === 'number' && r.net > 0 ? l.qty / r.net : ''; S.dirty = true; render(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cut]'), function (el) { el.oninput = function () { r.lines[+el.getAttribute('data-cut')].cut = el.value; touch(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-del]'), function (el) {
+    el.onclick = function () { var i = +el.getAttribute('data-del'), l = r.lines[i]; if (!l.o) r.lines.splice(i, 1); else l.gone = !l.gone; S.dirty = true; render(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pick]'), function (el) { el.onclick = function () { openPick(+el.getAttribute('data-pick')); }; });
+  $('add').onclick = function () { r.lines.push({ item: '', qty: '', unit: 'ק"ג', cut: '', aid: false, base: '' }); S.dirty = true; openPick(r.lines.length - 1, true); };
+  $('instr').oninput = function () { r.instr = this.value; touch(); };
+  $('notes').oninput = function () { r.notes = this.value; touch(); };
+  $('undo').onclick = function () { askBox('לבטל את כל השינויים שלא נשמרו?', [['כן, לבטל', function () { load(S.orig); }, true], ['לא', function () {}]]); };
+  $('save').onclick = function () { save(); };
+  $('kAmt').oninput = function () { S.kAmt = this.value; };
+  $('kUnit').onchange = function () { S.kUnit = this.value; };
+  $('kGo').onclick = kitchen;
+  if ($('kShare')) $('kShare').onclick = shareKitchen;
+}
+function setStatus(st) {
+  if (S.dirty) { toast('קודם לשמור או לבטל את השינויים', true); return; }
+  var label = (STAT.filter(function (s) { return s[0] === st; })[0] || [0, st])[1];
+  if (!NET.ready || Q.length) { enqueue({ kind: 'status', id: S.cur.id, st: st }); openRecipe(S.cur.id, true); toast(label + ' (נשמר בטלפון, יישלח כשיהיה חיבור)'); flush(); return; }
+  call('appStatus', [S.cur.id, st], function (r) {
+    if (r.error) return toast(r.error, true);
+    putRec(r); load(r); toast(r.name + ': ' + label);
+  });
+  render();
+}
+function updateListRow(r) { S.recipes.forEach(function (x) { if (x[0] === r.id) { x[1] = r.name; x[3] = r.status; x[5] = r.upload; } }); }
+function save(oneUnit) {
+  var r = S.cur, net = num($('net').value);
+  if (!(net > 0)) return toast('כמה יוצא: מספר גדול מ-0', true);
+  var lines = [];
+  for (var i = 0; i < r.lines.length; i++) {
+    var l = r.lines[i];
+    if (l.gone) continue;
+    if (!l.item) return toast('יש שורה בלי רכיב. לבחור רכיב או להסיר אותה (✕)', true);
+    if (l.qty === '' || isNaN(l.qty)) return toast(l.item + ': חסרה כמות', true);
+    lines.push({ item: l.item, qty: l.qty, unit: l.unit, cut: l.cut || '', aid: !!l.aid });
+  }
+  var p = { id: r.id, token: S.orig.token, net: net, instr: r.instr, notes: r.notes, lines: lines };
+  if (oneUnit !== undefined) p.oneUnit = oneUnit;
+  if (!NET.ready || Q.length) {
+    enqueue({ kind: 'save', id: r.id, p: p }); S.dirty = false; openRecipe(r.id, true);
+    toast('✓ נשמר בטלפון. ייכנס לגיליון כשיהיה חיבור'); flush(); return;
+  }
+  call('appSave', [p], function (res) {
+    if (res.ask) return askBox(res.ask, [['לשמור כ-1 ' + r.unit, function () { save(true); }, true], ['לשמור כמו שכתוב', function () { save(false); }], ['לא לשמור עכשיו', function () {}]]);
+    if (res.error) { toast(res.error, true); if (res.stale) call('appRecipe', [r.id], function (x) { if (!x.error) { putRec(x); setTimeout(function () { openRecipe(r.id, true); }, 2500); } }, true); return render(); }
+    putRec(res); load(res); toast('✓ נשמר. ' + res.lines.length + ' שורות');
+  });
+  render();
+}
+function kitchen() {
+  var r = S.cur, amt = num($('kAmt').value);
+  if (!(amt > 0)) return toast('כמה להכין: מספר גדול מ-0', true);
+  if (S.kBusy) return;
+  var lines = r.lines.filter(function (l) { return !l.gone && l.item; }).map(function (l) { return { item: l.item, qty: l.qty, unit: l.unit, cut: l.cut || '', aid: !!l.aid }; });
+  var u = $('kUnit').value;
+  if (!NET.ready) return kitchenLocal(r, amt, u === r.unit ? '' : u, lines);
+  S.kBusy = true; S.kRes = null; render();
+  call('appKitchenPdf', [{ id: r.id, name: r.name, net: num($('net').value), unit: r.unit, amount: amt, amountUnit: u === r.unit ? '' : u, method: r.instr, lines: lines }], function (res) {
+    S.kBusy = false;
+    if (res.error) { render(); return toast(res.error, true); }
+    res.id = r.id; S.kRes = res; render(); toast('✓ הדף מוכן');
+    var b = $('kShare'); if (b) b.scrollIntoView({ block: 'center' });
+  });
+}
+function shareKitchen() {
+  var res = S.kRes;
+  try {
+    var bin = atob(res.b64), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    var f = new File([a], res.name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      return navigator.share({ files: [f], title: res.name }).catch(function (e) { if (!e || e.name !== 'AbortError') window.open(res.url, '_blank'); });
+    }
+  } catch (e) {}
+  var a2 = document.createElement('a'); a2.href = 'data:application/pdf;base64,' + res.b64; a2.download = res.name; document.body.appendChild(a2); a2.click(); a2.remove();
+}
+function kfmt(x) { return String(Math.round(x * 1000) / 1000); }
+function kitchenLocal(r, amount, amountUnit, lines) {   // the same sheet as appKitchenHtml, drawn on the phone
+  var net = num($('net').value), perUnit = r.perUnit > 0 ? r.perUnit : 0, ac = {};
+  DB.full.forEach(function (x) { if (x.perUnit > 0) ac[x.name.trim()] = x.perUnit; });
+  var byKg = amountUnit === 'ק"ג' && r.unit !== 'ק"ג';
+  if (byKg && !perUnit) return toast('למתכון אין משקל ליחידה', true);
+  var units = byKg ? amount / perUnit : amount, mult = units / net;
+  var qty = kfmt(units) + ' ' + r.unit + (r.unit === 'גסטרונום' && perUnit ? ' (כ-' + kfmt(Math.round(units * perUnit * 100) / 100) + ' ק"ג)' : '');
+  var trs = lines.filter(function (l) { return !l.aid; }).map(function (l) {
+    var v = typeof l.qty === 'number' ? l.qty : num(l.qty), u = l.unit, note = '';
+    if (typeof v !== 'number' || isNaN(v)) v = null;
+    if (v !== null) v = u === 'גרם' || u === 'מ"ל' ? Math.round(v * mult) : Math.round(v * mult * 1000) / 1000;
+    if (u === 'גסטרונום' && v !== null && ac[l.item]) { note = 'נטו: ' + l.item + ' מוכן, לא חי (' + kfmt(Math.round(v * 100) / 100) + ' גסטרונום)'; v = Math.round(v * ac[l.item] * 100) / 100; u = 'ק"ג'; }
+    var b = big(v, u); if (b) { v = b[0]; u = b[1]; }
+    return '<tr><td>☐</td><td>' + esc(l.item) + '</td><td class="q">' + (v === null ? esc(l.qty) : kfmt(v)) + '</td><td>' + esc(u) + '</td><td>' + esc([note, l.cut].filter(function (x) { return x; }).join(' · ')) + '</td></tr>';
+  }).join('');
+  var now = new Date(), d2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var when = d2(now.getDate()) + '/' + d2(now.getMonth() + 1) + '/' + now.getFullYear() + '  ' + d2(now.getHours()) + ':' + d2(now.getMinutes());
+  $('kSheet').innerHTML = '<h1>' + esc(r.name) + '</h1><table><tr><td><b style="font-size:16px">כמות להכנה: ' + esc(qty) + '</b></td><td style="text-align:left"><b>מס\' אצווה: ________</b></td></tr><tr><td>שם המכין: ____________________</td><td style="text-align:left"><b>הודפס: ' + when + '</b></td></tr></table>' +
+    (Math.abs(mult - 1) > 1e-9 ? '<div class="keep">שימו לב: כל הכמויות בדף כבר מחושבות ל-' + esc(qty) + '. לא להכפיל שוב!</div>' : '') +
+    '<div style="font-size:12px;margin:6px 0">לפני שמתחילים: ☐ ניקיון ותברואה של עמדה וכלים ☐ כל חומרי הגלם הוצאו ונבדקו (תוקף והכשר) ☐ המשקל מכויל</div>' +
+    '<table class="lines"><thead><tr><th>✓</th><th>רכיב</th><th>כמות לשקול</th><th>יחידה</th><th>חיתוך / הערות</th></tr></thead><tbody>' + trs + '</tbody></table>' +
+    '<div class="method"><b>הוראות הכנה:</b> ' + esc(r.instr).replace(/\n/g, '<br>') + '</div>' +
+    '<div class="end"><b>בסוף ההכנה:</b><br>☐ ההכנה בוצעה לפי ההוראות<br>☐ טעימה ובדיקת טעם<br>☐ תפוקה בפועל: ________ ' + esc(r.unit) + '<br>☐ סימון ותיוג: שם מוצר, תאריך, מס\' אצווה<br>☐ קירור ואחסון ☐ ניקיון העמדה בסיום<br>חתימת אחראי משמרת: ______________ שעת סיום: ______</div>' +
+    '<div class="keep">לא לזרוק את הדף! בסיום ההכנה מחזירים אותו חתום למנהל המטבח</div><div style="font-size:9px;color:#666">דף עבודה למטבח · ' + esc(r.id) + ' · מהטלפון בלי חיבור</div>';
+  $('kview').style.display = 'block'; hpush('k');
+}
+$('kPrint').onclick = function () { window.print(); };
+$('kClose').onclick = function () { $('kview').style.display = 'none'; };
+function askBox(text, btns) {
+  $('askText').textContent = text;
+  var b = $('askBtns'); b.innerHTML = '';
+  btns.forEach(function (x) { var e = document.createElement('button'); e.textContent = x[0]; if (x[2]) e.className = 'p'; e.onclick = function () { $('ask').style.display = 'none'; x[1](); }; b.appendChild(e); });
+  $('ask').style.display = 'flex';
+}
+
+// ---------- raw material picker ----------
+var PICK = { i: -1, fresh: false };
+function openPick(i, fresh) {
+  PICK.i = i; PICK.fresh = !!fresh;
+  $('pickQ').value = ''; drawPick(); $('pick').style.display = 'flex'; setTimeout(function () { $('pickQ').focus(); }, 50);
+}
+function drawPick() {
+  var q = norm($('pickQ').value), out = [];
+  if (q) out = S.raws.filter(function (n) { return norm(n).indexOf(q) >= 0; });
+  out.sort(function (a, b) { return norm(a).indexOf(q) - norm(b).indexOf(q) || a.length - b.length; });
+  out = out.slice(0, 60);
+  $('pickList').innerHTML = !q ? '<div class="empty">כותבים כמה אותיות מהשם</div>' : out.length ? out.map(function (n) { return '<button class="opt" data-raw="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') :
+    '<div class="empty">לא נמצא בחומרי הגלם.<br>חומר גלם חדש מוסיפים בגיליון (לא מהטלפון).</div>';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-raw]'), function (b) { b.onclick = function () { choose(b.getAttribute('data-raw')); }; });
+}
+function choose(name) {
+  var l = S.cur.lines[PICK.i]; l.item = name; S.dirty = true; closePick(); render();
+  if (PICK.fresh) { var e = document.querySelector('[data-qty="' + PICK.i + '"]'); if (e) e.focus(); }
+}
+function closePick() { $('pick').style.display = 'none'; if (PICK.fresh) { var l = S.cur.lines[PICK.i]; if (l && !l.item) { S.cur.lines.splice(PICK.i, 1); render(); } } }
+$('pickQ').oninput = drawPick;
+$('pickClose').onclick = closePick;
+
+// ---------- back button / start ----------
+function hpush(id) { try { history.pushState({ r: id }, ''); } catch (e) {} }
+function toList() { S.cur = null; S.dirty = false; renderList(); window.scrollTo(0, 0); }
+function goBack() {
+  if (S.cur && S.dirty) return askBox('יש שינויים שלא נשמרו. לצאת בלי לשמור?', [['לחזור ולשמור', function () {}, true], ['לצאת בלי לשמור', toList]]);
+  toList();
+}
+window.addEventListener('popstate', function (e) {
+  if ($('kview').style.display === 'block') { $('kview').style.display = 'none'; return; }
+    if ($('pick').style.display === 'flex') { closePick(); if (S.cur) hpush(S.cur.id); return; }
+    if (S.cur && !(e.state && e.state.r === S.cur.id)) { if (S.dirty) { hpush(S.cur.id); return goBack(); } toList(); }
+});
+window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+function start(d) {
+  if (!d || d.error) { $('app').innerHTML = '<div class="spin">⚠ ' + esc(d && d.error || 'הנתונים לא נטענו') + '</div>'; return; }
+  S.recipes = d.recipes; S.raws = d.raws; S.units = d.units; S.cats = d.cats; renderList();
+}
+function setup() {
+  $('app').innerHTML = '<div class="wrap" style="padding-top:40px"><h1>ספר מתכונים</h1><div class="card"><h2>חיבור לגיליון (פעם אחת)</h2>' +
+    '<div class="hint" style="margin-bottom:10px">מדביקים כאן את הקישור של האפליקציה בגוגל (מסתיים ב-exec/).</div>' +
+    '<input class="search" id="ex" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr"><button class="add" id="exGo" style="border-style:solid;background:var(--acc);color:var(--acc-ink)">להתחבר</button></div></div>';
+  $('exGo').onclick = function () {
+    var v = $('ex').value.trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)) return toast('זה לא נראה כמו הקישור הנכון', true);
+    LS.set('exec', v); begin();
+  };
+}
+function begin() {
+  if (DB) { setData(DB); renderList(); } else $('app').innerHTML = '<div class="spin">טוען את ספר המתכונים בפעם הראשונה…<br><br><span class="net" id="netbar" style="justify-content:center"></span></div>';
+  connect();
+}
+(function () {
+  var m = /[#&]exec=([^&]+)/.exec(location.hash);
+  if (m) { var v = decodeURIComponent(m[1]); if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v) || location.hostname === 'localhost') LS.set('exec', v); history.replaceState(null, '', location.pathname); }
+  if (!execUrl()) return setup();
+  begin();
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
