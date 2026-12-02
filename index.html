@@ -35,6 +35,8 @@ h1 .back{border:0;background:var(--card);border-radius:12px;min-width:48px;heigh
 .facts b{display:block;font-size:13px;color:var(--soft);font-weight:500}
 .status{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .status button{height:40px;border-radius:10px;border:2px solid var(--line);background:var(--input);font-weight:600;font-size:15px}
+.mults{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}.mults button{height:40px;border-radius:10px;border:2px solid var(--line);background:var(--input);font-weight:700;font-size:16px}.mults button.on{border-color:var(--acc);background:var(--acc);color:var(--acc-ink)}
+.total{margin:10px 2px 4px;font-weight:700;font-size:17px;border-top:2px solid var(--line);padding-top:8px}
 .status-note{margin-top:6px;font-size:13px;color:var(--mute,#777)}
 .status button.on.s-ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
 .status button.on.s-chk{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
@@ -279,6 +281,21 @@ function lineHtml(l, i) {
       '<select data-unit="' + i + '">' + (l.unit && S.units.indexOf(l.unit) < 0 ? '<option>' + esc(l.unit) + '</option>' : '') + (l.unit ? '' : '<option value="">יחידה</option>') + S.units.map(function (u) { return '<option' + (u === l.unit ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select>' +
       '<input class="cut" data-cut="' + i + '" value="' + esc(l.cut) + '" placeholder="חיתוך / הכנה (לא חובה)"></div>') + '</div>';
 }
+var KG = { 'ק"ג': 1, 'גרם': 0.001 }, LT = { 'ליטר': 1, 'מ"ל': 0.001 };
+function gross(lines) {   // Joel 02/12: total of what goes in, under the lines ("סה״כ ברוטו")
+  var kg = 0, lt = 0, other = 0;
+  lines.forEach(function (l) { if (l.gone || !l.item || typeof l.qty !== 'number' || !(l.qty > 0)) return; if (KG[l.unit]) kg += l.qty * KG[l.unit]; else if (LT[l.unit]) lt += l.qty * LT[l.unit]; else other++; });
+  var p = [], r = function (v) { return Math.round(v * (v < 1 ? 1000 : v < 10 ? 100 : 10)) / (v < 1 ? 1000 : v < 10 ? 100 : 10); };
+  if (kg > 0) p.push(r(kg) + ' ק״ג'); if (lt > 0) p.push(r(lt) + ' ליטר'); if (other) p.push(other + (other === 1 ? ' שורה' : ' שורות') + ' ביחידות');
+  return { kg: kg, lt: lt, txt: p.join(' + ') };
+}
+function multHint(m, g) {
+  if (!(m > 0)) return 'כמה להכין. הדף נבנה ממה שעל המסך (גם בלי לשמור).';
+  var x = Math.round(m * 1000) / 1000, gk = g.kg * m, gl = g.lt * m;
+  var parts = [], r = function (v) { return Math.round(v * 100) / 100; };
+  if (gk > 0) parts.push(r(gk) + ' ק״ג'); if (gl > 0) parts.push(r(gl) + ' ליטר');
+  return '×' + x + ' מהמתכון' + (parts.length ? ' · ברוטו ' + parts.join(' + ') : '') + '. המתכון עצמו לא משתנה.';
+}
 function render() {
   var r = S.cur;
   if (!r) return renderList();
@@ -297,17 +314,23 @@ function render() {
     '<button class="s-ok' + (ok ? ' on' : '') + '" data-st="מאושר">✓ מאושר</button>' +
     '<button class="s-mid' + (!ok ? ' on' : '') + '" data-st="' + (ok ? 'עדיין בתהליך, מחכה לאישור' : '') + '">✕ לא מאושר</button></div>' +
     (!ok && st && st !== 'עדיין בתהליך, מחכה לאישור' ? '<div class="status-note">בגיליון: ' + esc(st) + '</div>' : '') + '</div>';
-  h += '<div class="card"><h2>כמה יוצא מוכן</h2><div class="netline"><input id="net" inputmode="decimal" value="' + esc(r.net) + '"><span style="font-size:19px;font-weight:600">' + esc(r.unit) + '</span></div>' +
-    '<div class="hint">שינוי כאן משנה את כל הכמויות לפי היחס, כמו בספר.</div></div>';
+  // Joel 02/12: one "כמה להכין" box on top (the multiplier: it only makes the kitchen sheet, the recipe never changes),
+  // and "כמה יצא מוכן בפועל" at the bottom (the recipe's net; the lines don't move).
   var kUnits = [r.unit].concat(r.perUnit > 0 && r.unit !== 'ק"ג' ? ['ק"ג'] : []);
-  h += '<div class="card"><h2>📄 דף עבודה למטבח</h2><div class="netline"><input id="kAmt" inputmode="decimal" value="' + esc(S.kAmt || (r.unit === 'גסטרונום' || r.unit === "יח'" ? 1 : r.net)) + '">' +
-    '<select id="kUnit" style="height:56px;border:1px solid var(--line);border-radius:12px;background:var(--input);padding:0 12px">' + kUnits.map(function (u) { return '<option' + (u === S.kUnit ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select></div>' +
-    '<div class="hint">כמה להכין. הדף נבנה ממה שעל המסך (גם בלי לשמור).</div><button class="add" id="kGo" style="border-style:solid;color:var(--ink)">' + (S.kBusy ? 'יוצר דף…' : NET.ready ? 'ליצור דף מטבח (PDF)' : 'להציג דף מטבח (בלי חיבור)') + '</button>' +
+  var kNow = S.kAmt !== '' && S.kAmt !== undefined ? S.kAmt : r.net, kU = S.kUnit || r.unit;
+  var kMult = kU === r.unit && r.net > 0 ? num(kNow) / r.net : (r.perUnit > 0 && r.net > 0 ? num(kNow) / (r.net * r.perUnit) : NaN);
+  var gT = gross(r.lines.filter(function (l) { return !l.aid; }));
+  h += '<div class="card"><h2>כמה להכין (דף עבודה למטבח)</h2><div class="mults">' + [0.5, 1, 2, 3, 4].map(function (m) { return '<button data-mult="' + m + '"' + (Math.abs(kMult - m) < 1e-6 ? ' class="on"' : '') + '>×' + (m === 0.5 ? '½' : m) + '</button>'; }).join('') + '</div>' +
+    '<div class="netline"><input id="kAmt" inputmode="decimal" value="' + esc(kNow) + '">' +
+    '<select id="kUnit" style="height:56px;border:1px solid var(--line);border-radius:12px;background:var(--input);padding:0 12px">' + kUnits.map(function (u) { return '<option' + (u === kU ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="hint" id="kHint">' + multHint(kMult, gT) + '</div><button class="add" id="kGo" style="border-style:solid;color:var(--ink)">' + (S.kBusy ? 'יוצר דף…' : NET.ready ? 'ליצור דף מטבח (PDF)' : 'להציג דף מטבח (בלי חיבור)') + '</button>' +
     (S.kRes && S.kRes.id === r.id ? '<div class="lgrid" style="margin-top:8px"><button class="add" id="kShare" style="margin:0;border-style:solid;background:var(--acc);color:var(--acc-ink)">שיתוף / וואטסאפ</button><a class="add" id="kOpen" href="' + esc(S.kRes.url) + '" target="_blank" style="margin:0;display:flex;align-items:center;justify-content:center;text-decoration:none;border-style:solid">לפתוח את הקובץ</a></div>' : '') + '</div>';
-  h += '<div class="card"><h2>רכיבים (' + main.filter(function (x) { return !x[0].gone; }).length + ')</h2>' + main.map(function (x) { return lineHtml(x[0], x[1]); }).join('') + '<button class="add" id="add">+ להוסיף רכיב</button></div>';
+  h += '<div class="card"><h2>רכיבים (' + main.filter(function (x) { return !x[0].gone; }).length + ')</h2>' + main.map(function (x) { return lineHtml(x[0], x[1]); }).join('') + (gT.txt ? '<div class="total">סה״כ ברוטו: ' + gT.txt + '</div>' : '') + '<button class="add" id="add">+ להוסיף רכיב</button></div>';
   if (aid.length) h += '<div class="card"><h2>לא במתכון (רק לפריוריטי ולעלות)</h2>' + aid.map(function (x) { return lineHtml(x[0], x[1]); }).join('') + '</div>';
   h += '<div class="card"><h2>אופן ההכנה</h2><textarea id="instr">' + esc(r.instr) + '</textarea></div>';
   h += '<div class="card"><h2>הערות</h2><textarea id="notes" style="min-height:100px">' + esc(r.notes) + '</textarea></div>';
+  h += '<div class="card"><h2>כמה יצא מוכן בפועל</h2><div class="netline"><input id="net" inputmode="decimal" value="' + esc(r.net) + '"><span style="font-size:19px;font-weight:600">' + esc(r.unit) + '</span></div>' +
+    '<div class="hint">מה שיצא בסוף מהמתכון כמו שהוא. הכמויות לא משתנות; העץ לפריוריטי לכל 1 מחושב מחדש בשמירה.</div></div>';
   h += '</div><div class="bar"><button class="undo" id="undo"' + (S.dirty ? '' : ' disabled') + '>ביטול</button><button class="save" id="save"' + (S.dirty && !S.busy ? '' : ' disabled') + '>' + (S.busy && !S.kBusy ? 'שומר…' : S.dirty ? 'שמירה' : 'אין שינויים') + '</button></div>';
   var y = window.scrollY;
   $('app').innerHTML = h;
@@ -322,14 +345,12 @@ function bind() {
   var net = $('net');
   net.onchange = function () {
     var to = num(net.value);
-    if (!(to > 0)) { toast('כמה יוצא: מספר גדול מ-0', true); net.value = r.net; return; }
+    if (!(to > 0)) { toast('כמה יצא: מספר גדול מ-0', true); net.value = r.net; return; }
     if (to === r.net) return;
-    r.lines.forEach(function (l) {
-      if (typeof l.base !== 'number') return;
-      var q = round3(l.base * to), b = big(q, l.unit);
-      if (b) { l.qty = b[0]; l.unit = b[1]; l.base = l.base / 1000; } else l.qty = q;
-    });
-    r.net = to; S.dirty = true; render(); toast('הכמויות עודכנו ל-' + to + ' ' + r.unit);
+    var was = r.net;
+    r.net = to; r.lines.forEach(function (l) { l.base = typeof l.qty === 'number' ? l.qty / to : ''; });   // the lines stay as they are
+    if (S.kAmt !== '' && S.kAmt !== undefined && (!S.kUnit || S.kUnit === r.unit) && was > 0) S.kAmt = round3(num(S.kAmt) / was * to);   // the multiplier stays
+    S.dirty = true; render(); toast('יוצא מוכן: ' + to + ' ' + r.unit + '. הכמויות לא השתנו');
   };
   Array.prototype.forEach.call(document.querySelectorAll('[data-qty]'), function (el) {
     el.onchange = function () {
@@ -354,8 +375,9 @@ function bind() {
   $('notes').oninput = function () { r.notes = this.value; touch(); };
   $('undo').onclick = function () { askBox('לבטל את כל השינויים שלא נשמרו?', [['כן, לבטל', function () { load(S.orig); }, true], ['לא', function () {}]]); };
   $('save').onclick = function () { save(); };
-  $('kAmt').oninput = function () { S.kAmt = this.value; };
-  $('kUnit').onchange = function () { S.kUnit = this.value; };
+  $('kAmt').oninput = function () { S.kAmt = this.value; var u = $('kUnit').value, m = u === r.unit && r.net > 0 ? num(this.value) / r.net : (r.perUnit > 0 && r.net > 0 ? num(this.value) / (r.net * r.perUnit) : NaN); $('kHint').innerHTML = multHint(m, gross(r.lines.filter(function (l) { return !l.aid; }))); Array.prototype.forEach.call(document.querySelectorAll('[data-mult]'), function (b) { b.className = Math.abs(m - b.getAttribute('data-mult')) < 1e-6 ? 'on' : ''; }); };
+  $('kUnit').onchange = function () { S.kUnit = this.value; S.kAmt = this.value === r.unit ? r.net : (r.perUnit > 0 ? round3(r.net * r.perUnit) : ''); render(); };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mult]'), function (b) { b.onclick = function () { var m = +b.getAttribute('data-mult'); S.kUnit = r.unit; S.kAmt = round3(r.net * m); render(); }; });
   $('kGo').onclick = kitchen;
   if ($('kShare')) $('kShare').onclick = shareKitchen;
 }
