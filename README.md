@@ -12,7 +12,7 @@ The app talks to the sheet through the owner's own Google sign-in.
 - Open a recipe to see its lines, net, method, notes, cost and Priority state.
 - Change amounts, units and cut per line, add or remove lines (items only from חומרי גלם), and change the net,
   which rescales every line like the book does. Edit the method and notes. Save.
-- Set the status: מאושר / בבדיקה / בתהליך / לא בשימוש (saved at once).
+- Set the status with two buttons: מאושר / לא מאושר (saved at once; לא מאושר saves 'עדיין בתהליך, מחכה לאישור', and leaves בבדיקה / לא בשימוש from the sheet as they are).
 - Make the kitchen work sheet for any amount (in the recipe's unit, or kg when the recipe knows kg per unit).
   Online it is a PDF from the sheet that can be shared (WhatsApp). Offline it is a printable page on the phone.
 - Offline: everything is read from the copy on the phone. Saves and status changes wait in a queue and are sent when
