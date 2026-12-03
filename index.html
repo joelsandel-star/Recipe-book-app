@@ -41,6 +41,10 @@ h1 .back{border:0;background:var(--card);border-radius:12px;min-width:48px;heigh
 .status button.on.s-chk{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
 .status button.on.s-mid{background:var(--mid-bg);border-color:var(--mid);color:var(--mid)}
 .netline{display:flex;align-items:center;gap:10px}
+.three{display:grid;grid-template-columns:0.9fr 1.25fr 1.25fr;gap:6px;align-items:end}.three label,.three select{display:block;font-size:13px;color:var(--soft);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.three select{border:none;background:transparent;padding:0;height:20px;font-family:inherit;text-decoration:underline dotted}
+.three input{width:100%;min-width:0;height:48px;font-size:19px;font-weight:700;text-align:center;border:2px solid var(--acc);border-radius:10px;background:var(--input);color:var(--ink)}
+.step{display:flex;gap:3px}.step button{flex:0 0 30px;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--input);font-size:20px;font-weight:700;color:var(--ink);padding:0}
 .netline input{width:130px;height:56px;font-size:22px;font-weight:700;text-align:center;border:2px solid var(--acc);border-radius:12px;background:var(--input)}
 .hint{color:var(--soft);font-size:14px;margin-top:6px}
 .line{border-top:1px solid var(--line);padding:12px 0}
@@ -266,7 +270,7 @@ function openRecipe(id, again) {
   load(r); window.scrollTo(0, 0); if (!again) hpush(id);
 }
 function load(r) {
-  if (!S.cur || S.cur.id !== r.id) S.kRes = null;
+  if (!S.cur || S.cur.id !== r.id) { S.kRes = null; S.main = -1; }
   S.mult = 1;   // Joel 03/12: one multiplier box, like book C4; every load = ×1
   S.orig = JSON.parse(JSON.stringify(r));
   S.cur = r; S.dirty = false;
@@ -293,6 +297,14 @@ function multHint(r) {
   var m = S.mult, x = round3(r.net * m);
   return (m === 1 ? 'המתכון כמו שהוא' : '×' + round3(m) + ' מהמתכון') + ' · יוצא ' + x + ' ' + esc(r.unit) + '. אפשר לשמור או לא.';
 }
+function pickMain(r) {   // Joel 03/12: the main item (protein, or flour in kishke) = the heaviest kg/L line, or his pick
+  var l = r.lines[S.main];
+  if (l && !l.gone && !l.aid && typeof l.base === 'number' && l.base > 0) return S.main;
+  var best = -1, w = 0;
+  r.lines.forEach(function (x, i) { if (x.gone || x.aid || typeof x.qty !== 'number' || !(x.base > 0) || /^(מים|קרח)/.test(String(x.item).trim())) return; var f = KG[x.unit] || LT[x.unit] || 0; if (x.qty * f > w) { w = x.qty * f; best = i; } });
+  if (best < 0) r.lines.forEach(function (x, i) { if (best < 0 && !x.gone && !x.aid && x.base > 0) best = i; });
+  return S.main = best;
+}
 function setMult(m) {   // the lines on the screen move with the multiplier (like book C4)
   var r = S.cur; S.mult = m;
   r.lines.forEach(function (l) { if (typeof l.base === 'number') l.qty = round3(l.base * r.net * m); });
@@ -317,7 +329,12 @@ function render() {
     (!ok && st && st !== 'עדיין בתהליך, מחכה לאישור' ? '<div class="status-note">בגיליון: ' + esc(st) + '</div>' : '') + '</div>';
   // Joel 03/12: one "כמה להכין" box on top = the multiplier (1.1, 1.5...). The lines change as he types; saving at ×≠1 asks.
   var gT = gross(r.lines.filter(function (l) { return !l.aid; }));
-  h += '<div class="card"><h2>כמה להכין (מכפיל)</h2><div class="netline"><span style="font-size:24px;font-weight:700">×</span><input id="mult" inputmode="decimal" value="' + round3(S.mult) + '"></div>' +
+  var mi = pickMain(r), ml = r.lines[mi];
+  h += '<div class="card"><h2>כמה להכין</h2><div class="three">' +
+    '<div><label for="mult">מכפיל ×</label><input id="mult" inputmode="decimal" value="' + round3(S.mult) + '"></div>' +
+    '<div><label for="mUnits">' + esc(r.unit) + '</label><div class="step"><button id="uMinus" aria-label="פחות">−</button><input id="mUnits" inputmode="decimal" value="' + round3(r.net * S.mult) + '"><button id="uPlus" aria-label="יותר">+</button></div></div>' +
+    (ml ? '<div><select id="mPick" aria-label="רכיב ראשי">' + r.lines.map(function (x, i) { return x.gone || x.aid || !(x.base > 0) ? '' : '<option value="' + i + '"' + (i === mi ? ' selected' : '') + '>' + esc(x.item) + ' (' + esc(x.unit) + ')</option>'; }).join('') + '</select><input id="mMain" inputmode="decimal" value="' + esc(ml.qty) + '"></div>' : '<div></div>') +
+    '</div>' +
     '<div class="hint" id="kHint">' + multHint(r) + '</div><button class="add" id="kGo" style="border-style:solid;color:var(--ink)">' + (S.kBusy ? 'יוצר דף…' : NET.ready ? 'ליצור דף מטבח (PDF)' : 'להציג דף מטבח (בלי חיבור)') + '</button>' +
     (S.kRes && S.kRes.id === r.id ? '<div class="lgrid" style="margin-top:8px"><button class="add" id="kShare" style="margin:0;border-style:solid;background:var(--acc);color:var(--acc-ink)">שיתוף / וואטסאפ</button><a class="add" id="kOpen" href="' + esc(S.kRes.url) + '" target="_blank" style="margin:0;display:flex;align-items:center;justify-content:center;text-decoration:none;border-style:solid">לפתוח את הקובץ</a></div>' : '') + '</div>';
   h += '<div class="card"><h2>רכיבים (' + main.filter(function (x) { return !x[0].gone; }).length + ')</h2>' + main.map(function (x) { return lineHtml(x[0], x[1]); }).join('') + '<div class="total" id="gTot"' + (gT.txt ? '' : ' style="display:none"') + '>סה״כ ברוטו: ' + gT.txt + '</div>' + '<button class="add" id="add">+ להוסיף רכיב</button></div>';
@@ -368,14 +385,29 @@ function bind() {
   $('notes').oninput = function () { r.notes = this.value; touch(); };
   $('undo').onclick = function () { askBox('לבטל את כל השינויים שלא נשמרו?', [['כן, לבטל', function () { load(S.orig); }, true], ['לא', function () {}]]); };
   $('save').onclick = function () { save(); };
-  $('mult').oninput = function () {   // live: the numbers move while he types
-    var m = num(this.value); if (!(m > 0)) return;
-    setMult(m); if (m !== 1) touch();
+  // Joel 03/12: three linked boxes in one row (multiplier, units −/+, main item). Each one moves the whole recipe.
+  function applyMult(m, from) {
+    if (!(m > 0) || !isFinite(m)) return;
+    setMult(m); if (m !== 1 || S.dirty) touch();
     r.lines.forEach(function (l, i) { var e = document.querySelector('[data-qty="' + i + '"]'); if (e && document.activeElement !== e) e.value = l.qty; });
     var g = gross(r.lines.filter(function (l) { return !l.aid; })), t = $('gTot'); t.textContent = 'סה״כ ברוטו: ' + g.txt; t.style.display = g.txt ? '' : 'none';
+    if (from !== 'mult') $('mult').value = round3(m);
+    if (from !== 'units') $('mUnits').value = round3(r.net * m);
+    if (from !== 'main' && $('mMain') && r.lines[S.main]) $('mMain').value = r.lines[S.main].qty;
     $('net').value = round3(r.net * m); $('kHint').innerHTML = multHint(r);
-  };
-  $('mult').onchange = function () { if (!(num(this.value) > 0)) { toast('מכפיל: מספר גדול מ-0', true); this.value = round3(S.mult); } };
+  }
+  function back(el, v) { el.onchange = function () { if (!(num(el.value) > 0)) { toast('מספר גדול מ-0', true); el.value = v(); } }; }
+  $('mult').oninput = function () { applyMult(num(this.value), 'mult'); };
+  back($('mult'), function () { return round3(S.mult); });
+  $('mUnits').oninput = function () { if (r.net > 0) applyMult(num(this.value) / r.net, 'units'); };
+  back($('mUnits'), function () { return round3(r.net * S.mult); });
+  $('uPlus').onclick = function () { if (r.net > 0) applyMult((Math.floor(round3(r.net * S.mult)) + 1) / r.net); };
+  $('uMinus').onclick = function () { var v = Math.ceil(round3(r.net * S.mult)) - 1; if (v > 0 && r.net > 0) applyMult(v / r.net); };
+  if ($('mMain')) {
+    $('mMain').oninput = function () { var l = r.lines[S.main]; if (l && l.base > 0 && r.net > 0) applyMult(num(this.value) / (l.base * r.net), 'main'); };
+    back($('mMain'), function () { return r.lines[S.main].qty; });
+    $('mPick').onchange = function () { S.main = +this.value; $('mMain').value = r.lines[S.main].qty; };
+  }
   $('kGo').onclick = kitchen;
   if ($('kShare')) $('kShare').onclick = shareKitchen;
 }
