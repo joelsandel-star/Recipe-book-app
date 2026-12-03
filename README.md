@@ -11,7 +11,7 @@ The app talks to the sheet through the owner's own Google sign-in.
 - Search recipes by name, R number or Priority מק"ט, with a category filter.
 - Open a recipe to see its lines, net, method, notes, cost and Priority state.
 - Change amounts, units and cut per line, add or remove lines (items only from חומרי גלם). Edit the method and notes. Save.
-- "כמה להכין" (top): multiplier buttons ×½ ×1 ×2 ×3 ×4 or an exact amount; it only makes the kitchen sheet, the recipe never changes.
+- "כמה להכין" (top): one multiplier box (1.1, 1.5, 2...), like book C4. The lines, gross total and yield change as you type; the kitchen sheet is made from the screen. Saving at ×≠1 asks: make it the new recipe, save at ×1, or cancel.
 - "סה״כ ברוטו" under the lines: the total of what goes in (kg, liters, and how many lines are in other units).
 - "כמה יצא מוכן בפועל" (bottom): the recipe's net. Changing it does NOT move the lines; the Priority tree per 1 is recalculated on save.
 - Set the status with two buttons: מאושר / לא מאושר (saved at once; לא מאושר saves 'עדיין בתהליך, מחכה לאישור', and leaves בבדיקה / לא בשימוש from the sheet as they are).
