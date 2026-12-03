@@ -41,10 +41,10 @@ h1 .back{border:0;background:var(--card);border-radius:12px;min-width:48px;heigh
 .status button.on.s-chk{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
 .status button.on.s-mid{background:var(--mid-bg);border-color:var(--mid);color:var(--mid)}
 .netline{display:flex;align-items:center;gap:10px}
-.three{display:grid;grid-template-columns:0.9fr 1.25fr 1.25fr;gap:6px;align-items:end}.three label,.three select{display:block;font-size:13px;color:var(--soft);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end}.three>div{min-width:0}.three label,.three select{display:block;font-size:13px;color:var(--soft);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .three select{border:none;background:transparent;padding:0;height:20px;font-family:inherit;text-decoration:underline dotted}
-.three input{width:100%;min-width:0;height:48px;font-size:19px;font-weight:700;text-align:center;border:2px solid var(--acc);border-radius:10px;background:var(--input);color:var(--ink)}
-.step{display:flex;gap:3px}.step button{flex:0 0 30px;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--input);font-size:20px;font-weight:700;color:var(--ink);padding:0}
+.three input{width:100%;min-width:0;height:48px;font-size:18px;padding:0 2px;font-weight:700;text-align:center;border:2px solid var(--acc);border-radius:10px;background:var(--input);color:var(--ink)}
+.step{display:flex;gap:2px}.step input{flex:1 1 0;font-size:16px}.step button{flex:0 0 22px;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--input);font-size:20px;font-weight:700;color:var(--ink);padding:0}
 .netline input{width:130px;height:56px;font-size:22px;font-weight:700;text-align:center;border:2px solid var(--acc);border-radius:12px;background:var(--input)}
 .hint{color:var(--soft);font-size:14px;margin-top:6px}
 .line{border-top:1px solid var(--line);padding:12px 0}
