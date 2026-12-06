@@ -110,7 +110,7 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 <div class="ask" id="ask"><div class="box"><div id="askText"></div><div class="btns" id="askBtns"></div></div></div>
 <script>
 window.onerror = function (m) { try { var t = document.getElementById('toast'); t.textContent = 'שגיאה בדף: ' + m; t.className = 'toast err'; t.style.display = 'block'; } catch (e) {} };
-var S = { recipes: [], raws: [], units: [], cats: [], cat: 'הכל', q: '', cur: null, orig: null, dirty: false, busy: false };
+var S = { loss: (function () { try { return localStorage.getItem('kLoss') === '1'; } catch (e) { return false; } })(), recipes: [], raws: [], units: [], cats: [], cat: 'הכל', q: '', cur: null, orig: null, dirty: false, busy: false };
 var STAT = [['מאושר', '✓ מאושר', 's-ok'], ['בבדיקה', '● בבדיקה', 's-chk'], ['עדיין בתהליך, מחכה לאישור', '● בתהליך', 's-mid'], ['לא בשימוש', '● לא בשימוש', 's-mid']];
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function $(id) { return document.getElementById(id); }
@@ -339,7 +339,7 @@ function render() {
     '<div><label for="mUnits">' + esc(r.unit) + '</label><div class="step"><button id="uMinus" aria-label="פחות">−</button><input id="mUnits" inputmode="decimal" value="' + round3(r.net * S.mult) + '"><button id="uPlus" aria-label="יותר">+</button></div></div>' +
     (ml ? '<div><select id="mPick" aria-label="רכיב ראשי">' + r.lines.map(function (x, i) { return x.gone || x.aid || !(x.base > 0) ? '' : '<option value="' + i + '"' + (i === mi ? ' selected' : '') + '>' + esc(x.item) + ' (' + esc(x.unit) + ')</option>'; }).join('') + '</select><input id="mMain" inputmode="decimal" value="' + esc(ml.qty) + '"></div>' : '<div></div>') +
     '</div>' +
-    '<div class="hint" id="kHint">' + multHint(r) + '</div><button class="add" id="kGo" style="border-style:solid;color:var(--ink)">' + (S.kBusy ? 'יוצר דף…' : NET.ready ? 'ליצור דף מטבח (PDF)' : 'להציג דף מטבח (בלי חיבור)') + '</button>' +
+    '<div class="hint" id="kHint">' + multHint(r) + '</div><label style="display:flex;align-items:center;gap:8px;font-size:15px;margin:8px 0 0;color:var(--soft)"><input type="checkbox" id="kLoss" style="width:22px;height:22px"' + (S.loss ? ' checked' : '') + '> להוסיף לדף פחת בישול (לתווית)</label><button class="add" id="kGo" style="border-style:solid;color:var(--ink)">' + (S.kBusy ? 'יוצר דף…' : NET.ready ? 'ליצור דף מטבח (PDF)' : 'להציג דף מטבח (בלי חיבור)') + '</button>' +
     (S.kRes && S.kRes.id === r.id ? '<div class="lgrid" style="margin-top:8px"><button class="add" id="kShare" style="margin:0;border-style:solid;background:var(--acc);color:var(--acc-ink)">שיתוף / וואטסאפ</button><a class="add" id="kOpen" href="' + esc(S.kRes.url) + '" target="_blank" style="margin:0;display:flex;align-items:center;justify-content:center;text-decoration:none;border-style:solid">לפתוח את הקובץ</a></div>' : '') + '</div>';
   h += '<div class="card"><h2>רכיבים (' + main.filter(function (x) { return !x[0].gone; }).length + ')</h2>' + main.map(function (x) { return lineHtml(x[0], x[1]); }).join('') + '<div class="total" id="gTot"' + (gT.txt ? '' : ' style="display:none"') + '>סה״כ ברוטו: ' + gT.txt + '</div>' + '<button class="add" id="add">+ להוסיף רכיב</button></div>';
   if (aid.length) h += '<div class="card"><h2>לא במתכון (רק לפריוריטי ולעלות)</h2>' + aid.map(function (x) { return lineHtml(x[0], x[1]); }).join('') + '</div>';
@@ -413,6 +413,7 @@ function bind() {
     $('mPick').onchange = function () { S.main = +this.value; $('mMain').value = r.lines[S.main].qty; };
   }
   $('kGo').onclick = kitchen;
+  $('kLoss').onchange = function () { S.loss = this.checked; try { localStorage.setItem('kLoss', S.loss ? '1' : '0'); } catch (e) {} };
   if ($('kShare')) $('kShare').onclick = shareKitchen;
 }
 function setStatus(st) {
@@ -462,7 +463,7 @@ function kitchen() {
   var u = r.unit;
   if (!NET.ready) return kitchenLocal(r, amt, u === r.unit ? '' : u, lines);
   S.kBusy = true; S.kRes = null; render();
-  call('appKitchenPdf', [{ id: r.id, name: r.name, net: amt, unit: r.unit, amount: amt, amountUnit: u === r.unit ? '' : u, method: r.instr, lines: lines }], function (res) {
+  call('appKitchenPdf', [{ id: r.id, name: r.name, net: amt, unit: r.unit, amount: amt, amountUnit: u === r.unit ? '' : u, method: r.instr, lines: lines, loss: S.loss }], function (res) {
     S.kBusy = false;
     if (res.error) { render(); return toast(res.error, true); }
     res.id = r.id; S.kRes = res; render(); toast('✓ הדף מוכן');
@@ -480,6 +481,14 @@ function shareKitchen() {
     }
   } catch (e) {}
   var a2 = document.createElement('a'); a2.href = 'data:application/pdf;base64,' + res.b64; a2.download = res.name; document.body.appendChild(a2); a2.click(); a2.remove();
+}
+function lossLocal(lines, out, r, perUnit) {   // offline: liters counted as kg (≈); the online sheet uses the real densities
+  var kin = 0, L = { 'ק"ג': 1, 'גרם': 0.001, 'ליטר': 1, 'מ"ל': 0.001 }, ap = false;
+  lines.forEach(function (l) { if (!l.aid && typeof l.qty === 'number' && L[l.unit]) { kin += l.qty * L[l.unit] * 1; if (/ליטר|מ"ל/.test(l.unit)) ap = true; } });
+  if ((r.unit === 'גסטרונום' || r.unit === "יח'") && perUnit) out = out * perUnit; else if (r.unit === 'ליטר') ap = true; else if (r.unit !== 'ק"ג') return '';
+  if (!(kin > 0) || !(out > 0)) return '';
+  var d = (kin - out) / kin, f = function (v) { return kfmt(Math.round(v * 100) / 100); };
+  return '<div class="method"><b>פחת בישול (לתווית):</b> נכנס (חומרי גלם): <b>' + f(kin) + ' ק"ג</b> · יוצא מוכן: <b>' + (ap ? '≈' : '') + f(out) + ' ק"ג</b> · ' + (d >= 0 ? 'פחת' : 'עלייה במשקל') + ': <b>' + (ap ? '≈' : '') + Math.round(Math.abs(d) * 100) + '%</b><br><span style="font-size:12px">⚠ לפי הספר. אם עוד לא נשקל זו הערכה: לשקול מה שיצא ולכתוב למטה</span></div>';
 }
 function kfmt(x) { return String(Math.round(x * 1000) / 1000); }
 function kitchenLocal(r, amount, amountUnit, lines) {   // the same sheet as appKitchenHtml, drawn on the phone
@@ -503,6 +512,7 @@ function kitchenLocal(r, amount, amountUnit, lines) {   // the same sheet as app
     (Math.abs(mult - 1) > 1e-9 ? '<div class="keep">שימו לב: כל הכמויות בדף כבר מחושבות ל-' + esc(qty) + '. לא להכפיל שוב!</div>' : '') +
     '<div style="font-size:12px;margin:6px 0">לפני שמתחילים: ☐ ניקיון ותברואה של עמדה וכלים ☐ כל חומרי הגלם הוצאו ונבדקו (תוקף והכשר) ☐ המשקל מכויל</div>' +
     '<table class="lines"><thead><tr><th>✓</th><th>רכיב</th><th>כמות לשקול</th><th>יחידה</th><th>חיתוך / הערות</th></tr></thead><tbody>' + trs + '</tbody></table>' +
+    (S.loss ? lossLocal(lines.map(function (l) { return { aid: l.aid, unit: l.unit, qty: typeof l.qty === 'number' ? l.qty * mult : l.qty }; }), net * mult, r, perUnit) : '') +
     '<div class="method"><b>הוראות הכנה:</b> ' + esc(r.instr).replace(/\n/g, '<br>') + '</div>' +
     '<div class="end"><b>בסוף ההכנה:</b><br>☐ ההכנה בוצעה לפי ההוראות<br>☐ טעימה ובדיקת טעם<br>☐ תפוקה בפועל: ________ ' + esc(r.unit) + '<br>☐ סימון ותיוג: שם מוצר, תאריך, מס\' אצווה<br>☐ קירור ואחסון ☐ ניקיון העמדה בסיום<br>חתימת אחראי משמרת: ______________ שעת סיום: ______</div>' +
     '<div class="keep">לא לזרוק את הדף! בסיום ההכנה מחזירים אותו חתום למנהל המטבח</div><div style="font-size:9px;color:#666">דף עבודה למטבח · ' + esc(r.id) + ' · מהטלפון בלי חיבור</div>';
