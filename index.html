@@ -274,7 +274,7 @@ function load(r) {
   S.mult = 1;   // Joel 03/12: one multiplier box, like book C4; every load = ×1
   S.orig = JSON.parse(JSON.stringify(r));
   S.cur = r; S.dirty = false;
-  r.lines.forEach(function (l) { l.base = typeof l.qty === 'number' && typeof r.net === 'number' && r.net > 0 ? l.qty / r.net : ''; l.o = { item: l.item, qty: l.qty, unit: l.unit, cut: l.cut }; });
+  r.lines.forEach(function (l) { l.base = typeof l.qty === 'number' && typeof r.net === 'number' && r.net > 0 ? l.qty / r.net : ''; l.bu = l.unit; l.o = { item: l.item, qty: l.qty, unit: l.unit, cut: l.cut }; });
   render();
 }
 function lineHtml(l, i) {
@@ -307,7 +307,11 @@ function pickMain(r) {   // Joel 03/12: the main item (protein, or flour in kish
 }
 function setMult(m) {   // the lines on the screen move with the multiplier (like book C4)
   var r = S.cur; S.mult = m;
-  r.lines.forEach(function (l) { if (typeof l.base === 'number') l.qty = round3(l.base * r.net * m); });
+  r.lines.forEach(function (l) {   // base stays in its own unit (l.bu); ≥1000 גרם/מ"ל shows as ק"ג/ליטר, like the book
+    if (typeof l.base !== 'number') return;
+    var u = l.bu || l.unit, q = round3(l.base * r.net * m), b = big(q, u);
+    if (b) { l.qty = round3(q / 1000); l.unit = b[1]; } else { l.qty = q; l.unit = u; }
+  });
 }
 function render() {
   var r = S.cur;
@@ -359,7 +363,7 @@ function bind() {
     var to = num(net.value);
     if (!(to > 0)) { toast('כמה יצא: מספר גדול מ-0', true); net.value = r.net; return; }
     if (to === round3(r.net * S.mult)) return;
-    r.net = to / S.mult; r.lines.forEach(function (l) { l.base = typeof l.qty === 'number' ? l.qty / to : ''; });   // the lines stay as they are, the multiplier stays
+    r.net = to / S.mult; r.lines.forEach(function (l) { l.base = typeof l.qty === 'number' ? l.qty / to : ''; l.bu = l.unit; });   // the lines stay as they are, the multiplier stays
     S.dirty = true; render(); toast('יוצא מוכן: ' + to + ' ' + r.unit + '. הכמויות לא השתנו');
   };
   Array.prototype.forEach.call(document.querySelectorAll('[data-qty]'), function (el) {
@@ -367,13 +371,13 @@ function bind() {
       var l = r.lines[+el.getAttribute('data-qty')], q = num(el.value);
       if (el.value.trim() !== '' && (isNaN(q) || q < 0)) { toast('כמות: מספר בלבד', true); el.value = l.qty; return; }
       l.qty = q; var b = big(q, l.unit); if (b) { l.qty = b[0]; l.unit = b[1]; }
-      l.base = typeof l.qty === 'number' && r.net > 0 ? l.qty / (r.net * S.mult) : '';
+      l.base = typeof l.qty === 'number' && r.net > 0 ? l.qty / (r.net * S.mult) : ''; l.bu = l.unit;
       S.dirty = true; render();
     };
     el.oninput = touch;
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-unit]'), function (el) {
-    el.onchange = function () { var l = r.lines[+el.getAttribute('data-unit')]; l.unit = el.value; var b = big(l.qty, l.unit); if (b) { l.qty = b[0]; l.unit = b[1]; } l.base = typeof l.qty === 'number' && r.net > 0 ? l.qty / (r.net * S.mult) : ''; S.dirty = true; render(); };
+    el.onchange = function () { var l = r.lines[+el.getAttribute('data-unit')]; l.unit = el.value; var b = big(l.qty, l.unit); if (b) { l.qty = b[0]; l.unit = b[1]; } l.base = typeof l.qty === 'number' && r.net > 0 ? l.qty / (r.net * S.mult) : ''; l.bu = l.unit; S.dirty = true; render(); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-cut]'), function (el) { el.oninput = function () { r.lines[+el.getAttribute('data-cut')].cut = el.value; touch(); }; });
   Array.prototype.forEach.call(document.querySelectorAll('[data-del]'), function (el) {
@@ -389,7 +393,7 @@ function bind() {
   function applyMult(m, from) {
     if (!(m > 0) || !isFinite(m)) return;
     setMult(m); if (m !== 1 || S.dirty) touch();
-    r.lines.forEach(function (l, i) { var e = document.querySelector('[data-qty="' + i + '"]'); if (e && document.activeElement !== e) e.value = l.qty; });
+    r.lines.forEach(function (l, i) { var e = document.querySelector('[data-qty="' + i + '"]'), u = document.querySelector('[data-unit="' + i + '"]'); if (e && document.activeElement !== e) e.value = l.qty; if (u && u.value !== l.unit) { if (![].some.call(u.options, function (o) { return o.value === l.unit; })) { var o = document.createElement('option'); o.textContent = l.unit; u.appendChild(o); } u.value = l.unit; } });
     var g = gross(r.lines.filter(function (l) { return !l.aid; })), t = $('gTot'); t.textContent = 'סה״כ ברוטו: ' + g.txt; t.style.display = g.txt ? '' : 'none';
     if (from !== 'mult') $('mult').value = round3(m);
     if (from !== 'units') $('mUnits').value = round3(r.net * m);
@@ -435,7 +439,7 @@ function save(oneUnit, asIs) {
     if (l.gone) continue;
     if (!l.item) return toast('יש שורה בלי רכיב. לבחור רכיב או להסיר אותה (✕)', true);
     if (l.qty === '' || isNaN(l.qty)) return toast(l.item + ': חסרה כמות', true);
-    lines.push({ item: l.item, qty: div === 1 ? l.qty : round3(l.qty / div), unit: l.unit, cut: l.cut || '', aid: !!l.aid });
+    lines.push({ item: l.item, qty: div === 1 ? l.qty : (typeof l.base === 'number' ? round3(l.base * r.net) : round3(l.qty / div)), unit: div === 1 ? l.unit : (l.bu || l.unit), cut: l.cut || '', aid: !!l.aid });
   }
   var p = { id: r.id, token: S.orig.token, net: net, instr: r.instr, notes: r.notes, lines: lines };
   if (oneUnit !== undefined) p.oneUnit = oneUnit;
