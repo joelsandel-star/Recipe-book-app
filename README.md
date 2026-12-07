@@ -13,7 +13,7 @@ The app talks to the sheet through the owner's own Google sign-in.
 - Change amounts, units and cut per line, add or remove lines (items only from חומרי גלם). Edit the method and notes. Save.
 - "כמה להכין" (top): one row of three linked boxes: multiplier ×, units of the recipe (gastronome etc.) with − / +, and a main item (tap its name to pick; default = heaviest kg/L line, not water). Any box moves the whole recipe live; the kitchen sheet is made from the screen. Saving at ×≠1 asks: make it the new recipe, save at ×1, or cancel.
 - Kitchen sheet: optional checkbox "להוסיף לדף פחת בישול (לתווית)" (off by default, remembered on the phone). Adds raw-in kg, ready-out kg and loss % (same math as the book box; marked as estimate until weighed). Needs book code v44.9+ online; offline the phone page counts liters as kg (≈).
-- Units (Joel 07/12, firm): under 1 ק"ג / ליטר shows in גרם / מ"ל, 1000 גרם / מ"ל and up shows in ק"ג / ליטר, also after multiplying. Same rule in the book code (bigAmount, v44.10+).
+- Units (Joel 07/12, firm): under 1 ק"ג / ליטר shows in גרם / מ"ל, 1000 גרם / מ"ל and up shows in ק"ג / ליטר, also after multiplying. Same rule in the book code (bigAmount, v44.10+). Grams / ml after multiplying are rounded to 0.1 at most (Joel 07/12).
 - "סה״כ ברוטו" under the lines: the total of what goes in (kg, liters, and how many lines are in other units).
 - "כמה יצא מוכן בפועל" (bottom): the recipe's net. Changing it does NOT move the lines; the Priority tree per 1 is recalculated on save.
 - Set the status with two buttons: מאושר / לא מאושר (saved at once; לא מאושר saves 'עדיין בתהליך, מחכה לאישור', and leaves בבדיקה / לא בשימוש from the sheet as they are).

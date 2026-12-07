@@ -316,7 +316,7 @@ function setMult(m) {   // the lines on the screen move with the multiplier (lik
   r.lines.forEach(function (l) {   // base stays in its own unit (l.bu); ≥1000 גרם/מ"ל shows as ק"ג/ליטר, like the book
     if (typeof l.base !== 'number') return;
     var u = l.bu || l.unit, q = l.base * r.net * m, b = big(q, u);
-    if (b) { l.qty = b[0]; l.unit = b[1]; } else { l.qty = round3(q); l.unit = u; }
+    if (b) { l.qty = b[0]; l.unit = b[1]; } else { l.qty = u === 'גרם' || u === 'מ"ל' ? Math.round(q * 10) / 10 : round3(q); l.unit = u; }   // Joel 07/12: grams to a tenth at most
   });
 }
 function render() {
