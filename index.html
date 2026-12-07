@@ -236,7 +236,13 @@ function uploadBadge(u) {
 function norm(s) { return String(s || '').toLowerCase().replace(/["'״׳]/g, '').replace(/\s+/g, ' ').trim(); }
 function num(v) { if (v === '' || v == null) return ''; var n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : NaN; }
 function round3(x) { return Math.round(x * 1000) / 1000; }
-function big(q, u) { var to = { 'גרם': 'ק"ג', 'מ"ל': 'ליטר' }[u]; return to && typeof q === 'number' && q >= 1000 ? [Math.round(q) / 1000, to] : null; }
+function big(q, u) {   // ≥1000 גרם/מ"ל -> ק"ג/ליטר, and (Joel 07/12) under 1 ק"ג/ליטר -> גרם/מ"ל, like the book
+  if (typeof q !== 'number' || !(q > 0)) return null;
+  var to = { 'גרם': 'ק"ג', 'מ"ל': 'ליטר' }[u], sm = { 'ק"ג': 'גרם', 'ליטר': 'מ"ל' }[u];
+  if (to && q >= 1000) return [Math.round(q) / 1000, to];
+  if (sm && q < 1) { var g = Math.round(q * 10000) / 10; return g < 1000 ? [g, sm] : null; }
+  return null;
+}
 
 // ---------- list ----------
 function renderList() {
@@ -309,8 +315,8 @@ function setMult(m) {   // the lines on the screen move with the multiplier (lik
   var r = S.cur; S.mult = m;
   r.lines.forEach(function (l) {   // base stays in its own unit (l.bu); ≥1000 גרם/מ"ל shows as ק"ג/ליטר, like the book
     if (typeof l.base !== 'number') return;
-    var u = l.bu || l.unit, q = round3(l.base * r.net * m), b = big(q, u);
-    if (b) { l.qty = round3(q / 1000); l.unit = b[1]; } else { l.qty = q; l.unit = u; }
+    var u = l.bu || l.unit, q = l.base * r.net * m, b = big(q, u);
+    if (b) { l.qty = b[0]; l.unit = b[1]; } else { l.qty = round3(q); l.unit = u; }
   });
 }
 function render() {
